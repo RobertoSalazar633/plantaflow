@@ -78,7 +78,8 @@ type VistaERP =
   | 'bodega'
   | 'recetas'
   | 'calidad'
-  | 'inventario-online';
+  | 'inventario-online'
+  | 'camaras-3d';
 
 type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
@@ -301,16 +302,23 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- GRUPO: INVENTARIO GERENCIA -->
-          @if (puedeVer('inventario-online')) {
+          @if (puedeVer('inventario-online') || puedeVer('camaras-3d')) {
             <div class="nav-accordion" [class.open]="grupoInventarioGerencia" (click)="grupoInventarioGerencia = !grupoInventarioGerencia">
               <span>📈 Inventario Gerencia</span>
               <span class="chevron">▸</span>
             </div>
             @if (grupoInventarioGerencia) {
               <div class="nav-items">
-                <div class="nav-btn" [class.active]="vista() === 'inventario-online'" (click)="cambiarVista('inventario-online')">
-                  <span>🌐 Inventario on line</span>
-                </div>
+                @if (puedeVer('inventario-online')) {
+                  <div class="nav-btn" [class.active]="vista() === 'inventario-online'" (click)="cambiarVista('inventario-online')">
+                    <span>🌐 Inventario on line</span>
+                  </div>
+                }
+                @if (puedeVer('camaras-3d')) {
+                  <div class="nav-btn" [class.active]="vista() === 'camaras-3d'" (click)="cambiarVista('camaras-3d')">
+                    <span>🧊 Cámaras 3D (Planta)</span>
+                  </div>
+                }
               </div>
             }
           }
@@ -819,6 +827,11 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
               </div>
             </section>
           }
+
+          <!-- 15. CÁMARAS 3D (GEMELO DIGITAL) -->
+          @if (vista() === 'camaras-3d') {
+            <app-camaras></app-camaras>
+          }
         </main>
       </div>
     }
@@ -917,17 +930,17 @@ export class App implements OnInit {
       'resumen', 'sheet-productos', 'sheet-produccion', 'sheet-despachos',
       'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online'
+      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d'
     ],
     supervisor: [
       'resumen', 'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'calidad', 'trazabilidad', 'inventario-online'
+      'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d'
     ],
     encargado: [
       'recepciones', 'recepcion-oc', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega'
+      'bodega', 'camaras-3d'
     ],
     lider: [
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
@@ -1048,7 +1061,8 @@ export class App implements OnInit {
       bodega: '📦 Materias Primas e Insumos en Bodega',
       recetas: '📑 Maestro de Fórmulas y Recetas',
       calidad: '✅ Aseguramiento y Control de Calidad',
-      'inventario-online': '📈 Inventario Gerencia — En Línea'
+      'inventario-online': '📈 Inventario Gerencia — En Línea',
+      'camaras-3d': '🧊 Cámaras 3D — Gemelo Digital de Planta'
     };
     return titulos[this.vista()];
   }
