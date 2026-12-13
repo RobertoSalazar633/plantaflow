@@ -122,7 +122,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     .pill { background: #334155; color: #f8fafc; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; font-weight: 700; }
     .pill.green { background: #15803d; }
     .pill.pronto { background: #334155; color: #94a3b8; font-weight: 600; }
-    .dot-hoy { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 4px; box-shadow: 0 0 6px #22c55e; }
+    .dot-hoy { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(148,163,184,0.22); color: #cbd5e1; margin-right: 4px; box-shadow: 0 0 6px #22c55e; }
 
     .side-footer { margin-top: auto; padding: 16px 18px; border-top: 1px solid #1e293b; font-size: 12px; color: #94a3b8; line-height: 1.6; }
     .rol-tag { display: inline-block; background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 4px; }
@@ -147,7 +147,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
     .input { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     .btn { border: none; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; background: #2563eb; color: #fff; }
-    .btn.green { background: #16a34a; }
+    .btn.green { background: rgba(148,163,184,0.22); color: #cbd5e1; }
     .btn.amber { background: #d97706; }
     .btn.slate { background: #e2e8f0; color: #1e293b; }
     .btn-sm { padding: 5px 9px; font-size: 12px; margin-right: 4px; }
@@ -234,39 +234,49 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
                 }
                 @if (puedeVer('pauta-smu')) {
                   <div class="nav-btn" [class.active]="vista() === 'pauta-smu'" (click)="cambiarVista('pauta-smu')">
-                    <span><span *ngIf="esDiaActivo([1,2,3,4])" class="dot-hoy" title="Activa hoy"></span>🍗 Pauta SMU Pollo-Cerdo</span>
+                    <span><span *ngIf="esDiaActivo([1,2,3,4])" class="dot-hoy" title="Activa hoy"></span>🐔 Pauta SMU Pollo-Cerdo</span>
                     <span class="pill green">L-J</span>
                   </div>
                 }
                 @if (puedeVer('pauta-smu-vacuno')) {
                   <div class="nav-btn" [class.active]="vista() === 'pauta-smu-vacuno'" (click)="cambiarVista('pauta-smu-vacuno')">
-                    <span><span *ngIf="esDiaActivo([2,3])" class="dot-hoy" title="Activa hoy"></span>🥩 Pauta SMU Vacuno</span>
+                    <span><span *ngIf="esDiaActivo([2,3])" class="dot-hoy" title="Activa hoy"></span>🐄 Pauta SMU Vacuno</span>
                     <span class="pill green">Ma-Mi</span>
                   </div>
                 }
                 @if (puedeVer('pauta-tottus')) {
                   <div class="nav-btn" [class.active]="vista() === 'pauta-tottus'" (click)="cambiarVista('pauta-tottus')">
-                    <span><span *ngIf="esDiaActivo([1,3,5])" class="dot-hoy" title="Activa hoy"></span>🥩 Pauta Tottus Vacuno</span>
+                    <span><span *ngIf="esDiaActivo([1,3,5])" class="dot-hoy" title="Activa hoy"></span>🐄 Pauta Tottus Vacuno</span>
                     <span class="pill green">L-Mi-V</span>
                   </div>
                 }
                 @if (puedeVer('pauta-frescos')) {
                   <div class="nav-btn" [class.active]="vista() === 'pauta-frescos'" (click)="cambiarVista('pauta-frescos')">
-                    <span><span *ngIf="esDiaActivo([1,2,3,4,5])" class="dot-hoy" title="Activa hoy"></span>🥗 Pauta Frescos</span>
+                    <span><span *ngIf="esDiaActivo([1,2,3,4,5])" class="dot-hoy" title="Activa hoy"></span>🌿 Pauta Frescos</span>
                     <span class="pill green">L-V</span>
                   </div>
                 }
                 @if (puedeVer('produccion')) {
-                  <div class="nav-btn" [class.active]="vista() === 'produccion'" (click)="cambiarVista('produccion')">
-                    <span>🏭 Órdenes en Planta</span>
-                    <span class="pill">{{ ordenesPendientes().length }}</span>
-                  </div>
                 }
               </div>
             }
           }
 
-          <!-- GRUPO: CALIDAD Y TRAZABILIDAD -->
+                  <!-- GRUPO: CONTROL DIGITAL -->
+        <div class="nav-group">
+          <span class="pill" (click)="grupoControlDigital = !grupoControlDigital">
+            <span>💻 CONTROL DIGITAL</span>
+            <span class="arrow">{{ grupoControlDigital ? '▾' : '▸' }}</span>
+          </span>
+          @if (grupoControlDigital) {
+            <div class="nav-btn" [class.active]="vista() === 'produccion'" (click)="cambiarVista('produccion')">
+                    <span>🏭 Órdenes en Planta</span>
+                    <span class="pill">{{ ordenesPendientes().length }}</span>
+                  </div>
+          }
+        </div>
+
+<!-- GRUPO: CALIDAD Y TRAZABILIDAD -->
           @if (puedeVer('trazabilidad') || puedeVer('calidad')) {
             <div class="nav-accordion" [class.open]="gruposAbiertos().calidad" (click)="toggleGrupo('calidad')">
               <span>🔎 Calidad y Trazabilidad</span>
@@ -731,15 +741,15 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
           <!-- 13. PAUTAS PROGRAMADAS (SMU VACUNO, TOTTUS VACUNO Y FRESCOS) -->
           @if (vista() === 'pauta-smu-vacuno') {
-            <app-pauta-programada tipoPauta="SMU_VACUNO" titulo="🥩 Pauta SMU Vacuno"></app-pauta-programada>
+            <app-pauta-programada tipoPauta="SMU_VACUNO" titulo="🐄 Pauta SMU Vacuno"></app-pauta-programada>
           }
 
           @if (vista() === 'pauta-tottus') {
-            <app-pauta-programada tipoPauta="TOTTUS_VACUNO" titulo="🥩 Pauta Tottus Vacuno"></app-pauta-programada>
+            <app-pauta-programada tipoPauta="TOTTUS_VACUNO" titulo="🐄 Pauta Tottus Vacuno"></app-pauta-programada>
           }
 
           @if (vista() === 'pauta-frescos') {
-            <app-pauta-programada tipoPauta="FRESCOS" titulo="🥗 Pauta Frescos (Molidas)"></app-pauta-programada>
+            <app-pauta-programada tipoPauta="FRESCOS" titulo="🌿 Pauta Frescos (Molidas)"></app-pauta-programada>
           }
         </main>
       </div>
@@ -747,6 +757,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
   `
 })
 export class App implements OnInit {
+  grupoControlDigital = true;
   vista = signal<VistaERP>('resumen');
   menuAbierto = signal<boolean>(false);
   busqueda = '';
@@ -958,11 +969,11 @@ export class App implements OnInit {
       'recepcion-oc': '🧾 Recepción con OC, Pesa y QR',
       pedidos: '📋 Cartera de Pedidos Comerciales',
       produccion: '⚙️ Ejecución de Producción en Planta',
-      'pauta-smu': '🍗 Pauta SMU Pollo - Cerdo',
+      'pauta-smu': '🐔 Pauta SMU Pollo - Cerdo',
       'pauta-congelado': '❄️ Pauta de Producción Congelado',
-      'pauta-smu-vacuno': '🥩 Pauta SMU Vacuno',
-      'pauta-tottus': '🥩 Pauta Tottus Vacuno',
-      'pauta-frescos': '🥗 Pauta Frescos',
+      'pauta-smu-vacuno': '🐄 Pauta SMU Vacuno',
+      'pauta-tottus': '🐄 Pauta Tottus Vacuno',
+      'pauta-frescos': '🌿 Pauta Frescos',
       trazabilidad: '🧬 Trazabilidad Multinivel (QR / Folio)',
       bodega: '📦 Materias Primas e Insumos en Bodega',
       recetas: '📑 Maestro de Fórmulas y Recetas',
