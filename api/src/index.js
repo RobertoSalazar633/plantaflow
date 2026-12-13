@@ -19,6 +19,7 @@ app.get('/health', async (req, res) => {
 app.use('/api/recepciones', require('./recepciones'));
 app.use('/api/pautas', require('./pautas'));
 app.use('/api/produccion', require('./produccion'));
+app.use('/api/trazabilidad', require('./trazabilidad'));
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => console.log(`PlantaFlow API escuchando en http://localhost:${PORT}`));
