@@ -131,4 +131,31 @@ router.post('/', async (req, res) => {
   }
 });
 
+
+// Anular orden de producción (estándar auditoría: no se borra físicamente)
+router.patch('/:id/anular', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { motivo } = req.body || {};
+    if (!motivo || !String(motivo).trim()) {
+      return res.status(400).json({ error: 'Debe indicar un motivo de anulación' });
+    }
+    const result = await pool.query(
+      `UPDATE ordenes_produccion
+       SET estado = 'ANULADA',
+           motivo_decomiso = CONCAT('[ANULADA] ', $2::text)
+       WHERE id = $1
+       RETURNING *`,
+      [id, String(motivo).trim()]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Orden no encontrada' });
+    }
+    res.json({ message: 'Orden anulada correctamente', data: result.rows[0] });
+  } catch (err) {
+    console.error('Error anulando orden:', err);
+    res.status(500).json({ error: 'Error anulando orden de producción' });
+  }
+});
+
 module.exports = router;
