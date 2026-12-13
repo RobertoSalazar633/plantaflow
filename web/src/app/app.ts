@@ -90,7 +90,8 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     RecepcionesComponent,
     PautaSmuComponent,
     PautaCongeladoComponent,
-    TrazabilidadComponent, CamarasComponent,
+    TrazabilidadComponent,
+    CamarasComponent,
     OrdenesProduccionComponent,
     PautaProgramadaComponent,
     PlantaPanelComponent,
@@ -120,9 +121,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     .nav-btn.top-level { padding-left: 18px; }
 
     .pill { background: #334155; color: #f8fafc; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; font-weight: 700; }
-    .pill.green { background: #15803d; }
+    .pill.green { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
     .pill.pronto { background: #334155; color: #94a3b8; font-weight: 600; }
-    .dot-hoy { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: rgba(148,163,184,0.22); color: #cbd5e1; margin-right: 4px; box-shadow: 0 0 6px #22c55e; }
+    .dot-hoy { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 4px; box-shadow: 0 0 6px #22c55e; }
 
     .side-footer { margin-top: auto; padding: 16px 18px; border-top: 1px solid #1e293b; font-size: 12px; color: #94a3b8; line-height: 1.6; }
     .rol-tag { display: inline-block; background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-top: 4px; }
@@ -147,7 +148,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
     .input { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; }
     .btn { border: none; border-radius: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; background: #2563eb; color: #fff; }
-    .btn.green { background: rgba(148,163,184,0.22); color: #cbd5e1; }
+    .btn.green { background: #16a34a; color: #fff; }
     .btn.amber { background: #d97706; }
     .btn.slate { background: #e2e8f0; color: #1e293b; }
     .btn-sm { padding: 5px 9px; font-size: 12px; margin-right: 4px; }
@@ -219,7 +220,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- GRUPO: PRODUCCIÓN -->
-          @if (puedeVer('pauta-congelado') || puedeVer('pauta-smu') || puedeVer('produccion')) {
+          @if (puedeVer('pauta-congelado') || puedeVer('pauta-smu') || puedeVer('pauta-smu-vacuno') || puedeVer('pauta-tottus') || puedeVer('pauta-frescos')) {
             <div class="nav-accordion" [class.open]="gruposAbiertos().produccion" (click)="toggleGrupo('produccion')">
               <span>⚙️ Producción</span>
               <span class="chevron">▸</span>
@@ -256,27 +257,27 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
                     <span class="pill green">L-V</span>
                   </div>
                 }
-                @if (puedeVer('produccion')) {
-                }
               </div>
             }
           }
 
-                  <!-- GRUPO: CONTROL DIGITAL -->
-        <div class="nav-group">
-          <span class="pill" (click)="grupoControlDigital = !grupoControlDigital">
-            <span>💻 CONTROL DIGITAL</span>
-            <span class="arrow">{{ grupoControlDigital ? '▾' : '▸' }}</span>
-          </span>
-          @if (grupoControlDigital) {
-            <div class="nav-btn" [class.active]="vista() === 'produccion'" (click)="cambiarVista('produccion')">
-                    <span>🏭 Órdenes en Planta</span>
-                    <span class="pill">{{ ordenesPendientes().length }}</span>
-                  </div>
+          <!-- GRUPO: CONTROL DIGITAL -->
+          @if (puedeVer('produccion')) {
+            <div class="nav-accordion" [class.open]="grupoControlDigital" (click)="grupoControlDigital = !grupoControlDigital">
+              <span>💻 Control Digital</span>
+              <span class="chevron">▸</span>
+            </div>
+            @if (grupoControlDigital) {
+              <div class="nav-items">
+                <div class="nav-btn" [class.active]="vista() === 'produccion'" (click)="cambiarVista('produccion')">
+                  <span>🏭 Órdenes en Planta</span>
+                  <span class="pill">{{ ordenesPendientes().length }}</span>
+                </div>
+              </div>
+            }
           }
-        </div>
 
-<!-- GRUPO: CALIDAD Y TRAZABILIDAD -->
+          <!-- GRUPO: CALIDAD Y TRAZABILIDAD -->
           @if (puedeVer('trazabilidad') || puedeVer('calidad')) {
             <div class="nav-accordion" [class.open]="gruposAbiertos().calidad" (click)="toggleGrupo('calidad')">
               <span>🔎 Calidad y Trazabilidad</span>
@@ -299,60 +300,59 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- PODA_MENU -->
-        @if (false) {
-        <!-- GRUPO: BODEGA Y COMERCIAL -->
-          @if (puedeVer('pedidos') || puedeVer('bodega') || puedeVer('recetas')) {
-            <div class="nav-accordion" [class.open]="gruposAbiertos().bodega" (click)="toggleGrupo('bodega')">
-              <span>📦 Bodega y Comercial</span>
-              <span class="chevron">▸</span>
-            </div>
-            @if (gruposAbiertos().bodega) {
-              <div class="nav-items">
-                @if (puedeVer('pedidos')) {
-                  <div class="nav-btn" [class.active]="vista() === 'pedidos'" (click)="cambiarVista('pedidos')">
-                    <span>📋 Pedidos Comerciales</span>
-                    <span class="pill">{{ pedidosActivos() }}</span>
-                  </div>
-                }
-                @if (puedeVer('bodega')) {
-                  <div class="nav-btn" [class.active]="vista() === 'bodega'" (click)="cambiarVista('bodega')">
-                    <span>📦 Materias Primas e Insumos</span>
-                  </div>
-                }
-                @if (puedeVer('recetas')) {
-                  <div class="nav-btn" [class.active]="vista() === 'recetas'" (click)="cambiarVista('recetas')">
-                    <span>📑 Fórmulas / Recetas</span>
-                  </div>
-                }
+          @if (false) {
+            <!-- GRUPO: BODEGA Y COMERCIAL -->
+            @if (puedeVer('pedidos') || puedeVer('bodega') || puedeVer('recetas')) {
+              <div class="nav-accordion" [class.open]="gruposAbiertos().bodega" (click)="toggleGrupo('bodega')">
+                <span>📦 Bodega y Comercial</span>
+                <span class="chevron">▸</span>
               </div>
+              @if (gruposAbiertos().bodega) {
+                <div class="nav-items">
+                  @if (puedeVer('pedidos')) {
+                    <div class="nav-btn" [class.active]="vista() === 'pedidos'" (click)="cambiarVista('pedidos')">
+                      <span>📋 Pedidos Comerciales</span>
+                      <span class="pill">{{ pedidosActivos() }}</span>
+                    </div>
+                  }
+                  @if (puedeVer('bodega')) {
+                    <div class="nav-btn" [class.active]="vista() === 'bodega'" (click)="cambiarVista('bodega')">
+                      <span>📦 Materias Primas e Insumos</span>
+                    </div>
+                  }
+                  @if (puedeVer('recetas')) {
+                    <div class="nav-btn" [class.active]="vista() === 'recetas'" (click)="cambiarVista('recetas')">
+                      <span>📑 Fórmulas / Recetas</span>
+                    </div>
+                  }
+                </div>
+              }
+            }
+
+            <!-- GRUPO: PLANILLAS EN VIVO (SHEETS) -->
+            @if (puedeVer('sheet-productos')) {
+              <div class="nav-accordion" [class.open]="gruposAbiertos().sheets" (click)="toggleGrupo('sheets')">
+                <span>📑 Planillas en Vivo</span>
+                <span class="chevron">▸</span>
+              </div>
+              @if (gruposAbiertos().sheets) {
+                <div class="nav-items">
+                  <div class="nav-btn" [class.active]="vista() === 'sheet-productos'" (click)="cambiarVista('sheet-productos')">
+                    <span>📦 Productos Hoja</span>
+                    <span class="pill green">{{ productosSheet().length }}</span>
+                  </div>
+                  <div class="nav-btn" [class.active]="vista() === 'sheet-produccion'" (click)="cambiarVista('sheet-produccion')">
+                    <span>🏭 Producción Hoja</span>
+                    <span class="pill green">{{ produccionSheet().length }}</span>
+                  </div>
+                  <div class="nav-btn" [class.active]="vista() === 'sheet-despachos'" (click)="cambiarVista('sheet-despachos')">
+                    <span>🚚 Despachos Hoja</span>
+                    <span class="pill green">{{ despachosSheet().length }}</span>
+                  </div>
+                </div>
+              }
             }
           }
-
-          <!-- GRUPO: PLANILLAS EN VIVO (SHEETS) -->
-          @if (puedeVer('sheet-productos')) {
-            <div class="nav-accordion" [class.open]="gruposAbiertos().sheets" (click)="toggleGrupo('sheets')">
-              <span>📑 Planillas en Vivo</span>
-              <span class="chevron">▸</span>
-            </div>
-            @if (gruposAbiertos().sheets) {
-              <div class="nav-items">
-                <div class="nav-btn" [class.active]="vista() === 'sheet-productos'" (click)="cambiarVista('sheet-productos')">
-                  <span>📦 Productos Hoja</span>
-                  <span class="pill green">{{ productosSheet().length }}</span>
-                </div>
-                <div class="nav-btn" [class.active]="vista() === 'sheet-produccion'" (click)="cambiarVista('sheet-produccion')">
-                  <span>🏭 Producción Hoja</span>
-                  <span class="pill green">{{ produccionSheet().length }}</span>
-                </div>
-                <div class="nav-btn" [class.active]="vista() === 'sheet-despachos'" (click)="cambiarVista('sheet-despachos')">
-                  <span>🚚 Despachos Hoja</span>
-                  <span class="pill green">{{ despachosSheet().length }}</span>
-                </div>
-              </div>
-            }
-          }
-        }
-
 
           <div class="side-footer">
             <div>Usuario: <strong>{{ auth.usuario()?.nombre }}</strong></div>
@@ -553,74 +553,72 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
           <!-- 4. PRODUCCIÓN EN PLANTA -->
           <section *ngIf="vista() === 'produccion'">
-           <app-tarjetero-planta></app-tarjetero-planta>
-        <!-- PODA_PRODUCCION -->
-        @if (false) {
-
-            <app-ordenes-produccion></app-ordenes-produccion>
-            <app-planta-panel></app-planta-panel>
-            <app-poe-registros></app-poe-registros>
-            <div class="card" style="margin-top: 20px;">
-              <h3>⚙️ Órdenes Programadas en Planta</h3>
-              <div class="table-wrap" *ngIf="ordenesPendientes().length; else sinPendientes">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Pedido</th>
-                      <th>Cliente</th>
-                      <th>Producto</th>
-                      <th>Cajas</th>
-                      <th>Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr *ngFor="let p of ordenesPendientes()">
-                      <td><strong>{{ p.id }}</strong></td>
-                      <td>{{ p.cliente }}</td>
-                      <td>{{ p.productoNombre }}</td>
-                      <td>{{ p.cajas }}</td>
-                      <td>
-                        <button class="btn green btn-sm" (click)="ejecutarOrdenPedido(p)">
-                          ▶ Ejecutar y Descontar MP
-                        </button>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+            <app-tarjetero-planta></app-tarjetero-planta>
+            <!-- PODA_PRODUCCION -->
+            @if (false) {
+              <app-ordenes-produccion></app-ordenes-produccion>
+              <app-planta-panel></app-planta-panel>
+              <app-poe-registros></app-poe-registros>
+              <div class="card" style="margin-top: 20px;">
+                <h3>⚙️ Órdenes Programadas en Planta</h3>
+                <div class="table-wrap" *ngIf="ordenesPendientes().length; else sinPendientes">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Pedido</th>
+                        <th>Cliente</th>
+                        <th>Producto</th>
+                        <th>Cajas</th>
+                        <th>Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let p of ordenesPendientes()">
+                        <td><strong>{{ p.id }}</strong></td>
+                        <td>{{ p.cliente }}</td>
+                        <td>{{ p.productoNombre }}</td>
+                        <td>{{ p.cajas }}</td>
+                        <td>
+                          <button class="btn green btn-sm" (click)="ejecutarOrdenPedido(p)">
+                            ▶ Ejecutar y Descontar MP
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <ng-template #sinPendientes>
+                  <div class="empty">No hay órdenes pendientes de ejecución en este momento.</div>
+                </ng-template>
               </div>
-              <ng-template #sinPendientes>
-                <div class="empty">No hay órdenes pendientes de ejecución en este momento.</div>
-              </ng-template>
-            </div>
 
-            <div class="card" *ngIf="historialProduccion().length">
-              <h3>✅ Historial Ejecutado en Sesión</h3>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>OP</th>
-                      <th>Hora</th>
-                      <th>Producto</th>
-                      <th>Cajas</th>
-                      <th>Consumo MP / Insumos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr *ngFor="let op of historialProduccion()">
-                      <td><strong>{{ op.id }}</strong></td>
-                      <td>{{ op.hora }}</td>
-                      <td>{{ op.producto }}</td>
-                      <td>{{ op.cajas }}</td>
-                      <td>{{ op.consumoDetalle }}</td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div class="card" *ngIf="historialProduccion().length">
+                <h3>✅ Historial Ejecutado en Sesión</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>OP</th>
+                        <th>Hora</th>
+                        <th>Producto</th>
+                        <th>Cajas</th>
+                        <th>Consumo MP / Insumos</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let op of historialProduccion()">
+                        <td><strong>{{ op.id }}</strong></td>
+                        <td>{{ op.hora }}</td>
+                        <td>{{ op.producto }}</td>
+                        <td>{{ op.cajas }}</td>
+                        <td>{{ op.consumoDetalle }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          
-        }
-      </section>
+            }
+          </section>
 
           <!-- 5. BODEGA MATERIAS PRIMAS E INSUMOS -->
           <section *ngIf="vista() === 'bodega'">
