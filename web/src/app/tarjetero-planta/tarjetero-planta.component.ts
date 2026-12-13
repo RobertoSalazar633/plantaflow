@@ -157,26 +157,13 @@ export class TarjeteroPlantaComponent implements OnInit {
     }
   }
 
-  get totalMpInformes(): number {
-    return this.ordenesProduccion.reduce((acc, o) => acc + (Number(o.kilos_mp) || 0), 0);
-  }
+  get totalMpInformes(): number { return this.ordenesActivasFiltradas.reduce((a, o) => a + Number(o.kilos_mp || 0), 0); }
 
-  get totalPtInformes(): number {
-    return this.ordenesProduccion.reduce((acc, o) => acc + (Number(o.kilos_pt) || 0), 0);
-  }
+  get totalPtInformes(): number { return this.ordenesActivasFiltradas.reduce((a, o) => a + Number(o.kilos_pt || 0), 0); }
 
-  get totalMermaDecomisoInformes(): number {
-    return this.ordenesProduccion.reduce(
-      (acc, o) => acc + (Number(o.kilos_merma) || 0) + (Number(o.kilos_decomiso) || 0),
-      0
-    );
-  }
+  get totalMermaDecomisoInformes(): number { return this.ordenesActivasFiltradas.reduce((a, o) => a + Number(o.kilos_merma || 0) + Number(o.kilos_decomiso || 0), 0); }
 
-  get rendimientoGlobalInformes(): number {
-    const mp = this.totalMpInformes;
-    if (mp <= 0) return 0;
-    return Number(((this.totalPtInformes / mp) * 100).toFixed(1));
-  }
+  get rendimientoGlobalInformes(): string { const mp = this.totalMpInformes; return mp > 0 ? ((this.totalPtInformes / mp) * 100).toFixed(1) : '0.0'; }
 
   get pautasFiltradas(): PautaItem[] {
     return this.pautas.filter((p) => {
@@ -218,4 +205,55 @@ export class TarjeteroPlantaComponent implements OnInit {
   imprimirEtiquetaQR(moduloId: string): void {
     console.log(`Imprimir etiqueta QR / Folio desde módulo: ${moduloId}`);
   }
+
+  filtroFechaInformes = '';
+  filtroPautaInformes = 'TODAS';
+
+  get pautasDisponiblesInformes(): string[] {
+    const set = new Set<string>();
+    for (const o of this.ordenesProduccion || []) {
+      if (o?.pauta) set.add(o.pauta);
+    }
+    return Array.from(set).sort();
+  }
+
+  get ordenesFiltradas(): any[] {
+    return (this.ordenesProduccion || []).filter((o: any) => {
+      const okFecha = !this.filtroFechaInformes || String(o.fecha || '').slice(0, 10) === this.filtroFechaInformes;
+      const okPauta = this.filtroPautaInformes === 'TODAS' || o.pauta === this.filtroPautaInformes;
+      return okFecha && okPauta;
+    });
+  }
+
+  get ordenesActivasFiltradas(): any[] {
+    return this.ordenesFiltradas.filter((o: any) => o.estado !== 'ANULADA');
+  }
+
+  limpiarFiltrosInformes(event?: Event) {
+    event?.stopPropagation();
+    this.filtroFechaInformes = '';
+    this.filtroPautaInformes = 'TODAS';
+    this.cdr.detectChanges();
+  }
+
+  async anularOrden(op: any, event: Event) {
+    event.stopPropagation();
+    const motivo = window.prompt(`Motivo obligatorio para anular ${op.codigo_op || 'OP #' + op.id}:`);
+    if (!motivo || !motivo.trim()) return;
+    try {
+      const apiBase = (this as any).API_URL || 'https://plantaflow-api-912494330006.southamerica-west1.run.app';
+      const res = await fetch(`${apiBase}/api/produccion/${op.id}/anular`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: motivo.trim() })
+      });
+      if (!res.ok) throw new Error('Error al anular');
+      op.estado = 'ANULADA';
+      this.cdr.detectChanges();
+    } catch (e) {
+      alert('No se pudo anular la orden en Neon.');
+      console.error(e);
+    }
+  }
+
 }

@@ -172,7 +172,7 @@
                   <p style="font-size: 13px; color: #dc2626;">{{ errorInformes }}</p>
                 }
 
-                @if (!cargandoInformes && ordenesProduccion.length > 0) {
+                @if (!cargandoInformes && ordenesFiltradas.length > 0) {
                   <div style="overflow-x: auto; max-height: 240px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #fff;">
                       <thead>
@@ -184,10 +184,11 @@
                           <th style="padding: 6px 8px; text-align: right;">PT (kg)</th>
                           <th style="padding: 6px 8px; text-align: right;">Merma/Dec.</th>
                           <th style="padding: 6px 8px; text-align: right;">Rend. %</th>
+                <th style="padding: 6px 8px; text-align: center;">Acción</th>
                         </tr>
                       </thead>
                       <tbody>
-                        @for (op of ordenesProduccion; track op.id) {
+                        @for (op of ordenesFiltradas; track op.id) {
                           <tr style="border-top: 1px solid #e2e8f0;">
                             <td style="padding: 6px 8px;">
                               <strong>{{ op.codigo_op }}</strong><br>
@@ -203,6 +204,13 @@
                             <td style="padding: 6px 8px; text-align: right;">
                               <strong style="color: #0369a1;">{{ op.rendimiento_pct }}%</strong>
                             </td>
+                <td style="padding: 6px 8px; text-align: center;">
+                  @if (op.estado === 'ANULADA') {
+                    <span style="font-size: 11px; color: #94a3b8; font-weight: 600;">ANULADA</span>
+                  } @else {
+                    <button type="button" (click)="anularOrden(op, $event)" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer;">🚫 Anular</button>
+                  }
+                </td>
                           </tr>
                         }
                       </tbody>
