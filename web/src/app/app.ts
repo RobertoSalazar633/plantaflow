@@ -288,7 +288,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
             }
           }
 
-          <!-- GRUPO: BODEGA Y COMERCIAL -->
+          <!-- PODA_MENU -->
+        @if (false) {
+        <!-- GRUPO: BODEGA Y COMERCIAL -->
           @if (puedeVer('pedidos') || puedeVer('bodega') || puedeVer('recetas')) {
             <div class="nav-accordion" [class.open]="gruposAbiertos().bodega" (click)="toggleGrupo('bodega')">
               <span>📦 Bodega y Comercial</span>
@@ -339,6 +341,8 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
               </div>
             }
           }
+        }
+
 
           <div class="side-footer">
             <div>Usuario: <strong>{{ auth.usuario()?.nombre }}</strong></div>
@@ -357,7 +361,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
               <h2>{{ tituloVista() }}</h2>
             </div>
 
-            <div class="sync-bar">
+            <div class="sync-bar" style="display: none;">
               <span *ngIf="ultimaSincronizacion(); else sinSync">
                 ✅ Sincronizado ({{ origenDatos() }}): <strong>{{ formatearHora(ultimaSincronizacion()) }}</strong>
               </span>
@@ -540,6 +544,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           <!-- 4. PRODUCCIÓN EN PLANTA -->
           <section *ngIf="vista() === 'produccion'">
            <app-tarjetero-planta></app-tarjetero-planta>
+        <!-- PODA_PRODUCCION -->
+        @if (false) {
+
             <app-ordenes-produccion></app-ordenes-produccion>
             <app-planta-panel></app-planta-panel>
             <app-poe-registros></app-poe-registros>
@@ -601,7 +608,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
                 </table>
               </div>
             </div>
-          </section>
+          
+        }
+      </section>
 
           <!-- 5. BODEGA MATERIAS PRIMAS E INSUMOS -->
           <section *ngIf="vista() === 'bodega'">
