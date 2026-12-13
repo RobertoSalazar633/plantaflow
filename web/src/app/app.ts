@@ -302,23 +302,31 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- GRUPO: INVENTARIO GERENCIA -->
-          @if (puedeVer('inventario-online') || puedeVer('camaras-3d')) {
+          @if (puedeVer('inventario-online')) {
             <div class="nav-accordion" [class.open]="grupoInventarioGerencia" (click)="grupoInventarioGerencia = !grupoInventarioGerencia">
               <span>📈 Inventario Gerencia</span>
               <span class="chevron">▸</span>
             </div>
             @if (grupoInventarioGerencia) {
               <div class="nav-items">
-                @if (puedeVer('inventario-online')) {
-                  <div class="nav-btn" [class.active]="vista() === 'inventario-online'" (click)="cambiarVista('inventario-online')">
-                    <span>🌐 Inventario on line</span>
-                  </div>
-                }
-                @if (puedeVer('camaras-3d')) {
-                  <div class="nav-btn" [class.active]="vista() === 'camaras-3d'" (click)="cambiarVista('camaras-3d')">
-                    <span>🧊 Cámaras 3D (Planta)</span>
-                  </div>
-                }
+                <div class="nav-btn" [class.active]="vista() === 'inventario-online'" (click)="cambiarVista('inventario-online')">
+                  <span>🌐 Inventario on line</span>
+                </div>
+              </div>
+            }
+          }
+
+          <!-- GRUPO: PLANTA 3D -->
+          @if (puedeVer('camaras-3d')) {
+            <div class="nav-accordion" [class.open]="grupoPlanta3d" (click)="grupoPlanta3d = !grupoPlanta3d">
+              <span>🧊 Planta 3D</span>
+              <span class="chevron">▸</span>
+            </div>
+            @if (grupoPlanta3d) {
+              <div class="nav-items">
+                <div class="nav-btn" [class.active]="vista() === 'camaras-3d'" (click)="cambiarVista('camaras-3d')">
+                  <span>❄️ Cámaras 3D</span>
+                </div>
               </div>
             }
           }
@@ -840,6 +848,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 export class App implements OnInit {
   grupoControlDigital = true;
   grupoInventarioGerencia = true;
+  grupoPlanta3d = true;
   filtroPropiedadInv = signal<'TODOS' | 'PROPIO' | 'MAQUILA'>('TODOS');
   vista = signal<VistaERP>('resumen');
   menuAbierto = signal<boolean>(false);
