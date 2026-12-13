@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa de Quiebres de Producción</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .sub { color: #64748b; margin-bottom: 20px; font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 20px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .ctrl { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+    input, select, button { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .card.red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .card.yellow { background: #fefce8; border-color: #fef08a; color: #854d0e; }
+    .card.green { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .card h3 { margin: 0; font-size: 1.6rem; }
+    .card span { font-size: 0.82rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; font-weight: 700; position: sticky; top: 0; }
+    td.num, th.num { text-align: right; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; display: inline-block; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-yellow { background: #fef9c3; color: #a16207; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    tr.row-red { background: #fff5f5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Mapa de Quiebres de Producción</h1>
+    <div class="sub" id="estado">Cargando datos en tiempo real...</div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="fecha">Proyectar hasta el día:</label>
+        <input type="date" id="fecha" />
+      </div>
+      <div class="ctrl">
+        <label for="buscar">Buscar producto:</label>
+        <input type="text" id="buscar" placeholder="Ej: CERDO CUBO..." />
+      </div>
+      <div class="ctrl">
+        <label for="categoria">Categoría / Cliente:</label>
+        <select id="categoria"><option value="">Todas</option></select>
+      </div>
+      <div class="ctrl" style="flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px;">
+        <input type="checkbox" id="soloQuiebres" />
+        <label for="soloQuiebres" style="cursor:pointer;">Solo mostrar quiebres 🔴</label>
+      </div>
+      <button onclick="cargarDatos()">🔄 Actualizar</button>
+    </div>
+
+    <div class="cards">
+      <div class="card red"><h3 id="cntRed">0</h3><span>🔴 En Quiebre (< 0)</span></div>
+      <div class="card yellow"><h3 id="cntYellow">0</h3><span>🟡 Sin margen / Bajo mínimo</span></div>
+      <div class="card green"><h3 id="cntGreen">0</h3><span>🟢 Stock Cubierto</span></div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th class="num">Stock Inicial</th>
+            <th class="num">+ Producción</th>
+            <th class="num">− Pedidos/Desp.</th>
+            <th class="num">Saldo Día X</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let rawData = { productos: [], produccion: [], despachos: [] };
+
+    function parseNum(v) {
+      if (v === null || v === undefined || v === '') return 0;
+      let s = String(v).trim();
+      if (s.includes('.') && s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseFechaISO(str) {
+      if (!str) return null;
+      const s = String(str).trim().split(' ')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let [_, d, mo, y] = m;
+        if (y.length === 2) y = '20' + y;
+        return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      }
+      return null;
+    }
+
+    function fmt(n) {
+      return n.toLocaleString('es-CL', { maximumFractionDigits: 2 });
+    }
+
+    async function cargarDatos() {
+      document.getElementById('estado').textContent = 'Sincronizando con servidor...';
+      try {
+        const res = await fetch('/api/quiebres');
+        rawData = await res.json();
+        const cats = [...new Set((rawData.productos || []).map(p => p['Categoría']).filter(Boolean))].sort();
+        const sel = document.getElementById('categoria');
+        sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        document.getElementById('estado').textContent = `Actualizado: ${new Date().toLocaleTimeString('es-CL')} · Vista segura (sin códigos internos)`;
+        render();
+      } catch (e) {
+        document.getElementById('estado').textContent = 'Error al cargar datos.';
+      }
+    }
+
+    function render() {
+      const fechaLim = document.getElementById('fecha').value;
+      const q = document.getElementById('buscar').value.trim().toUpperCase();
+      const cat = document.getElementById('categoria').value;
+      const soloQ = document.getElementById('soloQuiebres').checked;
+
+      const prodMap = {};
+      (rawData.produccion || []).forEach(r => {
+        const f = parseFechaISO(r['Fecha']);
+        if (fechaLim && f && f > fechaLim) return;
+        const k = (r['Producto'] || '').trim().toUpperCase();
+        prodMap[k] = (prodMap[k] || 0) + parseNum(r['Cantidad']);
+      });
+
+      const despMap = {};
+      (rawData.despachos || []).forEach(r => {
+        const f = parseFechaISO(r['Fecha']);
+        if (fechaLim && f && f > fechaLim) return;
+        const k = (r['Producto'] || '').trim().toUpperCase();
+        despMap[k] = (despMap[k] || 0) + parseNum(r['Cantidad']);
+      });
+
+      let cRed = 0, cYellow = 0, cGreen = 0;
+      const filas = [];
+
+      (rawData.productos || []).forEach(p => {
+        const desc = (p['Descripción'] || '').trim();
+        if (!desc) return;
+        const k = desc.toUpperCase();
+        if (q && !k.includes(q)) return;
+        if (cat && p['Categoría'] !== cat) return;
+
+        const ini = parseNum(p['Stock Inicial']);
+        const min = parseNum(p['Stock Mínimo']);
+        const prod = prodMap[k] || 0;
+        const desp = despMap[k] || 0;
+        const saldo = ini + prod - desp;
+
+        let tipo = 'green', badge = '<span class="badge b-green">🟢 Cubierto</span>';
+        if (saldo < 0) {
+          tipo = 'red'; cRed++;
+          badge = `<span class="badge b-red">🔴 Quiebre (Faltan ${fmt(Math.abs(saldo))})</span>`;
+        } else if (saldo === 0 || saldo <= min) {
+          tipo = 'yellow'; cYellow++;
+          badge = `<span class="badge b-yellow">🟡 Bajo mínimo (${fmt(min)})</span>`;
+        } else {
+          cGreen++;
+        }
+
+        if (soloQ && tipo !== 'red') return;
+        filas.push({ desc, cat: p['Categoría'] || '-', ini, prod, desp, saldo, tipo, badge });
+      });
+
+      // Ordenar: quiebres primero
+      filas.sort((a, b) => a.saldo - b.saldo);
+
+      document.getElementById('cntRed').textContent = cRed;
+      document.getElementById('cntYellow').textContent = cYellow;
+      document.getElementById('cntGreen').textContent = cGreen;
+
+      document.getElementById('tbody').innerHTML = filas.map(f => `
+        <tr class="${f.tipo === 'red' ? 'row-red' : ''}">
+          <td><strong>${f.desc}</strong></td>
+          <td>${f.cat}</td>
+          <td class="num">${fmt(f.ini)}</td>
+          <td class="num">${fmt(f.prod)}</td>
+          <td class="num">${fmt(f.desp)}</td>
+          <td class="num"><strong>${fmt(f.saldo)}</strong></td>
+          <td>${f.badge}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" style="text-align:center;padding:20px;">Sin resultados para este filtro.</td></tr>';
+    }
+
+    // Fecha por defecto: hoy
+    document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+    ['fecha', 'buscar', 'categoria', 'soloQuiebres'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+      document.getElementById(id).addEventListener('change', render);
+    });
+
+    cargarDatos();
+  </script>
+</body>
+</html>

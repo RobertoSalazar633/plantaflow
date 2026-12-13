@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "cl.plantaflow.app",
+    "sha256_cert_fingerprints": ["CF:14:3B:11:45:CC:B3:02:E3:52:6A:F4:AC:1A:3B:12:6F:9F:52:C6:E8:29:73:56:F9:3F:92:83:AB:8C:F8:7B"]
+  }
+}]

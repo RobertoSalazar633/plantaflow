@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+  <meta charset="utf-8">
+  <title>MiInventario - ERP Planta</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="manifest" href="manifest.webmanifest">
+</head>
+<body style="margin: 0;">
+  <app-root></app-root>
+
+  <!-- BOTÓN VERDE: LECTURA DIRECTA VÍA APPS SCRIPT (/exec) -->
+  <button onclick="toggleModalExec()" style="position: fixed; bottom: 105px; right: 30px; background: #16a34a; color: white; border: none; width: 62px; height: 62px; border-radius: 50%; box-shadow: 0 6px 16px rgba(22,163,74,0.45); cursor: pointer; font-size: 26px; display: flex; align-items: center; justify-content: center; z-index: 9999;" title="Sincronizar directo desde Google Sheets (/exec)">
+    🔄
+  </button>
+
+  <!-- BOTÓN AZUL: CARGA MANUAL DE ARCHIVOS POR SEPARADO -->
+  <button onclick="toggleModalCarga()" style="position: fixed; bottom: 30px; right: 30px; background: #2563eb; color: white; border: none; width: 62px; height: 62px; border-radius: 50%; box-shadow: 0 6px 16px rgba(37,99,235,0.45); cursor: pointer; font-size: 26px; display: flex; align-items: center; justify-content: center; z-index: 9999;" title="Subir CSV o Excel por separado">
+    📥
+  </button>
+
+  <!-- MODAL 1: CONEXIÓN DIRECTA APPS SCRIPT (/exec) -->
+  <div id="modalAppsScript" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.6); z-index: 10000; justify-content: center; align-items: center; font-family: system-ui, -apple-system, sans-serif;">
+    <div style="background: #ffffff; padding: 26px; border-radius: 12px; width: 490px; max-width: 92%; box-shadow: 0 12px 30px rgba(0,0,0,0.25); position: relative;">
+      <button onclick="toggleModalExec()" style="position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b;">✕</button>
+
+      <h3 style="color: #1e293b; margin: 0 0 8px 0; font-size: 18px;">🔄 Sincronizar Directo con Plantilla</h3>
+      <p style="color: #64748b; font-size: 13px; line-height: 1.45; margin: 0 0 14px 0;">
+        Pega aquí tu URL <strong>/exec</strong> de Google Apps Script (se guardará automáticamente para las próximas veces) y actualiza en vivo <strong>Productos</strong>, <strong>Producción</strong> y <strong>Despachos</strong>.
+      </p>
+
+      <input id="inputExecUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 14px;"/>
+
+      <button id="btnSyncExec" onclick="sincronizarDesdeExec()" style="width: 100%; background: #16a34a; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">
+        ⚡ Sincronizar Hoja Ahora
+      </button>
+
+      <div id="statusExecModal" style="margin-top: 14px; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.5;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: CARGA MANUAL POR SEPARADO -->
+  <div id="modalCargaExcel" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.6); z-index: 10000; justify-content: center; align-items: center; font-family: system-ui, -apple-system, sans-serif;">
+    <div style="background: #ffffff; padding: 26px; border-radius: 12px; width: 500px; max-width: 92%; box-shadow: 0 12px 30px rgba(0,0,0,0.25); position: relative;">
+      <button onclick="toggleModalCarga()" style="position: absolute; top: 14px; right: 16px; background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b;">✕</button>
+
+      <h3 style="color: #1e293b; margin: 0 0 6px 0; font-size: 18px;">📥 Cargar Archivos por Separado</h3>
+      <p style="color: #64748b; font-size: 13px; margin: 0 0 16px 0;">
+        Sube cada archivo CSV o Excel de forma independiente sin borrar los demás.
+      </p>
+
+      <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #f8fafc;">
+        <div style="font-weight: 600; font-size: 13px; color: #1e293b; margin-bottom: 8px;">📦 1. Catálogo de Productos</div>
+        <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+          <input type="file" id="fileProductos" accept=".csv, .xlsx, .xls" style="font-size: 12px; max-width: 65%;"/>
+          <button onclick="subirModuloIndividual('productos', 'Productos', 'fileProductos')" style="background: #2563eb; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px;">Subir Productos</button>
+        </div>
+      </div>
+
+      <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #f8fafc;">
+        <div style="font-weight: 600; font-size: 13px; color: #1e293b; margin-bottom: 8px;">⚙️ 2. Registros de Producción</div>
+        <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+          <input type="file" id="fileProduccion" accept=".csv, .xlsx, .xls" style="font-size: 12px; max-width: 65%;"/>
+          <button onclick="subirModuloIndividual('produccion', 'Produccion', 'fileProduccion')" style="background: #0284c7; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px;">Subir Producción</button>
+        </div>
+      </div>
+
+      <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #f8fafc;">
+        <div style="font-weight: 600; font-size: 13px; color: #1e293b; margin-bottom: 8px;">🚚 3. Registros de Despachos</div>
+        <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+          <input type="file" id="fileDespachos" accept=".csv, .xlsx, .xls" style="font-size: 12px; max-width: 65%;"/>
+          <button onclick="subirModuloIndividual('despachos', 'Despachos', 'fileDespachos')" style="background: #0f766e; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px;">Subir Despachos</button>
+        </div>
+      </div>
+
+      <div id="statusMessageModal" style="margin-top: 12px; font-size: 13px; font-weight: 600; text-align: center; line-height: 1.5;"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    function toggleModalCarga() {
+      const modal = document.getElementById('modalCargaExcel');
+      modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function toggleModalExec() {
+      const modal = document.getElementById('modalAppsScript');
+      const input = document.getElementById('inputExecUrl');
+      const guardada = localStorage.getItem('erp_apps_script_exec_url');
+      if (guardada && !input.value) input.value = guardada;
+      modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    async function sincronizarDesdeExec() {
+      const input = document.getElementById('inputExecUrl');
+      const statusDiv = document.getElementById('statusExecModal');
+      const btn = document.getElementById('btnSyncExec');
+      const execUrl = (input.value || '').trim();
+
+      if (!execUrl) {
+        alert('Pega primero tu URL /exec de Apps Script.');
+        return;
+      }
+
+      localStorage.setItem('erp_apps_script_exec_url', execUrl);
+      btn.disabled = true;
+      statusDiv.style.color = '#d97706';
+      statusDiv.innerHTML = '⏳ Leyendo hojas desde Google Apps Script...';
+
+      try {
+        const response = await fetch('/api/inventario/sincronizar-exec', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ execUrl })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+          if (result.datos) {
+            localStorage.setItem('erp_planilla_sincronizada', JSON.stringify(result.datos));
+            window.dispatchEvent(new CustomEvent('erp-datos-actualizados', { detail: result.datos }));
+          }
+          statusDiv.style.color = '#16a34a';
+          statusDiv.innerHTML = '✅ ' + result.message;
+        } else {
+          statusDiv.style.color = '#dc2626';
+          statusDiv.innerHTML = '❌ ' + (result.error || 'No se pudo sincronizar.');
+        }
+      } catch (err) {
+        console.error(err);
+        statusDiv.style.color = '#dc2626';
+        statusDiv.innerHTML = '❌ Error de conexión con el servidor.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function subirModuloIndividual(claveApi, nombrePestana, inputId) {
+      const fileInput = document.getElementById(inputId);
+      const statusDiv = document.getElementById('statusMessageModal');
+      if (!fileInput.files.length) {
+        alert('Selecciona primero el archivo para ' + nombrePestana + '.');
+        return;
+      }
+      const file = fileInput.files[0];
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[nombrePestana] || workbook.Sheets[workbook.SheetNames[0]];
+          const filas = sheet ? XLSX.utils.sheet_to_json(sheet) : [];
+          const payload = {};
+          payload[claveApi] = filas;
+
+          const previo = JSON.parse(localStorage.getItem('erp_planilla_sincronizada') || '{}');
+          previo[claveApi] = filas;
+          localStorage.setItem('erp_planilla_sincronizada', JSON.stringify(previo));
+          window.dispatchEvent(new CustomEvent('erp-datos-actualizados', { detail: previo }));
+
+          statusDiv.style.color = '#d97706';
+          statusDiv.innerHTML = '⏳ Subiendo ' + filas.length + ' filas de ' + nombrePestana + '...';
+
+          const response = await fetch('/api/inventario/importar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const result = await response.json();
+          if (response.ok) {
+            statusDiv.style.color = '#16a34a';
+            statusDiv.innerHTML = '✅ ' + result.message + '<br><span style="color:#475569;font-weight:normal;">' + (result.totales || '') + '</span>';
+          } else {
+            statusDiv.style.color = '#dc2626';
+            statusDiv.innerHTML = '❌ ' + (result.error || 'Error al subir.');
+          }
+        } catch (err) {
+          statusDiv.style.color = '#dc2626';
+          statusDiv.innerHTML = '❌ Error al leer el archivo.';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+  }
+</script>
+  <noscript>Please enable JavaScript to continue using this application.</noscript>
+</body>
+</html>

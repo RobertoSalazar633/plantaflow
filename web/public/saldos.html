@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saldos Diarios Proyectados</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f4f6f9; color: #1e293b; margin: 0; padding: 20px; }
+    .container { max-width: 1300px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    h1 { margin: 0 0 6px; font-size: 1.5rem; }
+    .sub { color: #64748b; margin-bottom: 18px; font-size: 0.9rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 18px; background: #f8fafc; padding: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .ctrl { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+    input, select, button { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #1d4ed8; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #f1f5f9; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 700; position: sticky; top: 0; z-index: 2; text-align: center; }
+    th.left, td.left { text-align: left; }
+    th.sticky-col, td.sticky-col { position: sticky; left: 0; background: #fff; z-index: 1; border-right: 2px solid #cbd5e1; }
+    th.sticky-col { background: #f1f5f9; z-index: 3; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .c-red { background: #fee2e2; color: #b91c1c; }
+    .c-yellow { background: #fef9c3; color: #a16207; }
+    .c-green { background: #dcfce7; color: #15803d; }
+    .leyenda { display: flex; gap: 14px; font-size: 0.82rem; margin-bottom: 12px; color: #475569; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📅 Saldos Proyectados por Día</h1>
+    <div class="sub" id="estado">Cargando datos en tiempo real...</div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="desde">Desde:</label>
+        <input type="date" id="desde" value="2026-11-28" />
+      </div>
+      <div class="ctrl">
+        <label for="hasta">Hasta:</label>
+        <input type="date" id="hasta" value="2026-12-03" />
+      </div>
+      <div class="ctrl">
+        <label for="buscar">Buscar producto:</label>
+        <input type="text" id="buscar" placeholder="Ej: VAC CUBO..." />
+      </div>
+      <div class="ctrl">
+        <label for="categoria">Categoría / Cliente:</label>
+        <select id="categoria"><option value="">Todas</option></select>
+      </div>
+      <div class="ctrl" style="flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px;">
+        <input type="checkbox" id="soloQuiebres" />
+        <label for="soloQuiebres" style="cursor:pointer;">Solo con quiebre en el rango 🔴</label>
+      </div>
+      <button onclick="cargarDatos()">🔄 Actualizar</button>
+    </div>
+
+    <div class="leyenda">
+      <span><span class="dot" style="background:#ef4444;"></span>Quiebre (&lt; 0)</span>
+      <span><span class="dot" style="background:#eab308;"></span>En 0 o bajo mínimo</span>
+      <span><span class="dot" style="background:#22c55e;"></span>Cubierto</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let rawData = { productos: [], produccion: [], despachos: [] };
+
+    function parseNum(v) {
+      if (v === null || v === undefined || v === '') return 0;
+      let s = String(v).trim();
+      if (s.includes('.') && s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function parseFechaISO(str) {
+      if (!str) return null;
+      const s = String(str).trim().split(' ')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+      if (m) {
+        let [_, d, mo, y] = m;
+        if (y.length === 2) y = '20' + y;
+        return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      }
+      return null;
+    }
+
+    function rangoFechas(inicio, fin) {
+      const lista = [];
+      if (!inicio || !fin || inicio > fin) return lista;
+      let cur = new Date(inicio + 'T00:00:00');
+      const end = new Date(fin + 'T00:00:00');
+      while (cur <= end && lista.length < 31) {
+        lista.push(cur.toISOString().split('T')[0]);
+        cur.setDate(cur.getDate() + 1);
+      }
+      return lista;
+    }
+
+    function fmtFechaCorta(iso) {
+      const [y, m, d] = iso.split('-');
+      return `${d}-${m}`;
+    }
+
+    function fmt(n) {
+      return n.toLocaleString('es-CL', { maximumFractionDigits: 2 });
+    }
+
+    async function cargarDatos() {
+      document.getElementById('estado').textContent = 'Sincronizando con servidor...';
+      try {
+        const res = await fetch('/api/quiebres');
+        rawData = await res.json();
+        const cats = [...new Set((rawData.productos || []).map(p => p['Categoría']).filter(Boolean))].sort();
+        const sel = document.getElementById('categoria');
+        const actual = sel.value;
+        sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        sel.value = actual;
+        document.getElementById('estado').textContent = `Actualizado: ${new Date().toLocaleTimeString('es-CL')} · Solo saldos diarios (sin códigos internos)`;
+        render();
+      } catch (e) {
+        document.getElementById('estado').textContent = 'Error al cargar datos.';
+      }
+    }
+
+    function render() {
+      const desde = document.getElementById('desde').value;
+      const hasta = document.getElementById('hasta').value;
+      const q = document.getElementById('buscar').value.trim().toUpperCase();
+      const cat = document.getElementById('categoria').value;
+      const soloQ = document.getElementById('soloQuiebres').checked;
+
+      const dias = rangoFechas(desde, hasta);
+      if (!dias.length) {
+        document.getElementById('thead').innerHTML = '';
+        document.getElementById('tbody').innerHTML = '<tr><td style="padding:20px;">Selecciona un rango válido (máx. 31 días).</td></tr>';
+        return;
+      }
+
+      // Agrupar movimientos por producto y fecha
+      const movs = {};
+      function sumarMov(lista, signo) {
+        (lista || []).forEach(r => {
+          const f = parseFechaISO(r['Fecha']);
+          const k = (r['Producto'] || '').trim().toUpperCase();
+          if (!k || !f) return;
+          if (!movs[k]) movs[k] = { antes: 0, porDia: {} };
+          const cant = parseNum(r['Cantidad']) * signo;
+          if (f < desde) {
+            movs[k].antes += cant;
+          } else if (f <= hasta) {
+            movs[k].porDia[f] = (movs[k].porDia[f] || 0) + cant;
+          }
+        });
+      }
+      sumarMov(rawData.produccion, +1);
+      sumarMov(rawData.despachos, -1);
+
+      // Encabezados
+      document.getElementById('thead').innerHTML = `
+        <tr>
+          <th class="left sticky-col">Producto</th>
+          <th class="left">Categoría</th>
+          ${dias.map(d => `<th>${fmtFechaCorta(d)}</th>`).join('')}
+        </tr>
+      `;
+
+      const filas = [];
+      (rawData.productos || []).forEach(p => {
+        const desc = (p['Descripción'] || '').trim();
+        if (!desc) return;
+        const k = desc.toUpperCase();
+        if (q && !k.includes(q)) return;
+        if (cat && p['Categoría'] !== cat) return;
+
+        const min = parseNum(p['Stock Mínimo']);
+        let saldo = parseNum(p['Stock Inicial']) + (movs[k]?.antes || 0);
+        let tieneQuiebre = false;
+        let minSaldo = Infinity;
+
+        const celdas = dias.map(d => {
+          saldo += (movs[k]?.porDia[d] || 0);
+          if (saldo < 0) tieneQuiebre = true;
+          if (saldo < minSaldo) minSaldo = saldo;
+
+          let cls = 'c-green';
+          if (saldo < 0) cls = 'c-red';
+          else if (saldo === 0 || saldo <= min) cls = 'c-yellow';
+          return `<td class="num ${cls}">${fmt(saldo)}</td>`;
+        });
+
+        if (soloQ && !tieneQuiebre) return;
+        filas.push({ desc, cat: p['Categoría'] || '-', minSaldo, html: celdas.join('') });
+      });
+
+      // Ordenar poniendo primero los productos con mayor quiebre en el rango
+      filas.sort((a, b) => a.minSaldo - b.minSaldo);
+
+      document.getElementById('tbody').innerHTML = filas.map(f => `
+        <tr>
+          <td class="left sticky-col"><strong>${f.desc}</strong></td>
+          <td class="left">${f.cat}</td>
+          ${f.html}
+        </tr>
+      `).join('') || `<tr><td colspan="${dias.length + 2}" style="text-align:center;padding:20px;">Sin resultados para este filtro.</td></tr>`;
+    }
+
+    ['desde', 'hasta', 'buscar', 'categoria', 'soloQuiebres'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+      document.getElementById(id).addEventListener('change', render);
+    });
+
+    cargarDatos();
+  </script>
+</body>
+</html>

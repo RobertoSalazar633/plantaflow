@@ -1,0 +1,148 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+app.use(express.json({ limit: '20mb' }));
+
+// Opcional: puedes pegar aquí tu URL /exec fija o ingresarla una sola vez desde el botón verde en pantalla
+const APPS_SCRIPT_EXEC_URL = process.env.APPS_SCRIPT_URL || '';
+
+let estadoInventario = {
+  ultimaActualizacion: null,
+  origen: null,
+  productos: [],
+  produccion: [],
+  despachos: []
+};
+
+// Normaliza llaves por si tu Apps Script devuelve mayúsculas o minúsculas (Productos vs productos)
+function extraerArreglo(obj, posiblesClaves) {
+  if (!obj || typeof obj !== 'object') return [];
+  for (const clave of posiblesClaves) {
+    if (Array.isArray(obj[clave])) return obj[clave];
+  }
+  return [];
+}
+
+// 1. Ruta NUEVA: Sincroniza directo leyendo tu URL /exec de Apps Script
+app.post('/api/inventario/sincronizar-exec', async (req, res) => {
+  try {
+    const execUrl = ((req.body && req.body.execUrl) || APPS_SCRIPT_EXEC_URL || '').trim();
+
+    if (!execUrl || !execUrl.startsWith('https://script.google.com/macros/')) {
+      return res.status(400).json({
+        error: 'Pega una URL válida de Apps Script (debe comenzar con https://script.google.com/macros/... y terminar en /exec).'
+      });
+    }
+
+    // Node 22 sigue automáticamente la redirección 302 de Google Apps Script
+    const respuesta = await fetch(execUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { Accept: 'application/json' }
+    });
+
+    const textoCrudo = await respuesta.text();
+    let json;
+    try {
+      json = JSON.parse(textoCrudo);
+    } catch (parseErr) {
+      return res.status(400).json({
+        error: 'Apps Script devolvió HTML en lugar de JSON. Verifica que en "Gestionar implementaciones" la opción "Quién tiene acceso" esté en "Cualquier persona".'
+      });
+    }
+
+    // Soporta respuesta directa { productos, produccion, despachos } o anidada en { data: {...} }
+    const fuente = json.data && typeof json.data === 'object' ? json.data : json;
+
+    const productos = extraerArreglo(fuente, ['productos', 'Productos', 'PRODUCTOS']);
+    const produccion = extraerArreglo(fuente, ['produccion', 'Produccion', 'Producción', 'PRODUCCION']);
+    const despachos = extraerArreglo(fuente, ['despachos', 'Despachos', 'DESPACHOS']);
+
+    estadoInventario = {
+      ultimaActualizacion: new Date().toISOString(),
+      origen: 'Apps Script (/exec)',
+      productos,
+      produccion,
+      despachos
+    };
+
+    console.log(
+      `[Sync Apps Script OK] Productos: ${productos.length} | Producción: ${produccion.length} | Despachos: ${despachos.length}`
+    );
+
+    return res.status(200).json({
+      success: true,
+      ultimaActualizacion: estadoInventario.ultimaActualizacion,
+      datos: estadoInventario,
+      message: `Sincronizado en vivo: ${productos.length} Productos, ${produccion.length} Producción y ${despachos.length} Despachos.`
+    });
+  } catch (error) {
+    console.error('Error conectando con Apps Script:', error);
+    return res.status(500).json({
+      error: 'No se pudo conectar con la URL /exec: ' + error.message
+    });
+  }
+});
+
+// 2. Ruta EXISTENTE: Carga manual de archivos CSV / Excel por separado
+app.post('/api/inventario/importar', (req, res) => {
+  try {
+    const body = req.body || {};
+    const actualizados = [];
+
+    if (Array.isArray(body.productos)) {
+      estadoInventario.productos = body.productos;
+      actualizados.push(`${body.productos.length} productos`);
+    }
+    if (Array.isArray(body.produccion)) {
+      estadoInventario.produccion = body.produccion;
+      actualizados.push(`${body.produccion.length} registros de producción`);
+    }
+    if (Array.isArray(body.despachos)) {
+      estadoInventario.despachos = body.despachos;
+      actualizados.push(`${body.despachos.length} despachos`);
+    }
+
+    if (actualizados.length === 0) {
+      return res.status(400).json({ error: 'No se recibieron filas válidas para actualizar.' });
+    }
+
+    estadoInventario.ultimaActualizacion = new Date().toISOString();
+    estadoInventario.origen = 'Archivo manual';
+
+    return res.status(200).json({
+      success: true,
+      ultimaActualizacion: estadoInventario.ultimaActualizacion,
+      message: `Cargado: ${actualizados.join(', ')}.`,
+      totales: `En memoria: ${estadoInventario.productos.length} Productos | ${estadoInventario.produccion.length} Producción | ${estadoInventario.despachos.length} Despachos`
+    });
+  } catch (error) {
+    return res.status(500).json({ error: 'Error interno al procesar el archivo.' });
+  }
+});
+
+// 3. Ruta GET para que Angular consulte los datos cargados
+app.get('/api/inventario/actual', (req, res) => {
+  return res.status(200).json(estadoInventario);
+});
+
+const rutaAngular18 = path.join(__dirname, 'dist', 'mi-inventario', 'browser');
+const rutaAngularClasica = path.join(__dirname, 'dist', 'mi-inventario');
+const carpetaEstatica = fs.existsSync(rutaAngular18) ? rutaAngular18 : rutaAngularClasica;
+
+app.use(express.static(carpetaEstatica));
+
+app.get('*', (req, res) => {
+  const indexPath = path.join(carpetaEstatica, 'index.html');
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  return res.status(404).send('No se encontró la compilación de Angular en /dist.');
+});
+
+const PORT = process.env.PORT || 8080;
+app.listen(PORT, () => {
+  console.log(`ERP Planta escuchando en puerto ${PORT}`);
+});

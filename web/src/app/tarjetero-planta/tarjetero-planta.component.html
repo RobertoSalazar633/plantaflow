@@ -1,0 +1,219 @@
+<div class="escenario-tarjetero">
+  <div class="pila-tarjetas">
+    @for (tarjeta of tarjetas; track tarjeta.id; let i = $index) {
+      <section
+        class="tarjeta-3d"
+        [ngClass]="['tema-' + tarjeta.tema, i === 0 ? 'activa' : 'inactiva']"
+        [ngStyle]="getEstiloTarjeta(i)"
+        (click)="i !== 0 && traerAlFrente(i)"
+      >
+        <header class="tarjeta-header">
+          <div class="titulo-grupo">
+            <span class="badge-num">{{ tarjeta.numero }}</span>
+            <span class="icono">{{ tarjeta.icono }}</span>
+            <h2 class="titulo">{{ tarjeta.titulo }}</h2>
+            @if (i === 0) {
+              <span class="subtitulo">· {{ tarjeta.subtitulo }}</span>
+            }
+          </div>
+
+          @if (i === 0) {
+            <div class="acciones-rapidas" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="btn-soft btn-camara"
+                (click)="abrirEscaner('ENTRADA', tarjeta.id)"
+              >
+                📷 Escanear QR / Folio
+              </button>
+              <button
+                type="button"
+                class="btn-soft btn-qr"
+                (click)="imprimirEtiquetaQR(tarjeta.id)"
+              >
+                🖨️ Imprimir QR
+              </button>
+            </div>
+          }
+        </header>
+
+        <div class="tarjeta-body" [class.bloqueado]="i !== 0">
+          @switch (tarjeta.id) {
+            @case ('pautas') {
+              <div class="barra-filtros">
+                <select [(ngModel)]="filtroCliente" class="input-soft">
+                  @for (c of clientes; track c) {
+                    <option [value]="c">Cliente: {{ c }}</option>
+                  }
+                </select>
+
+                <select [(ngModel)]="filtroPropiedad" class="input-soft">
+                  <option value="TODOS">Propiedad: Todas</option>
+                  <option value="PROPIO">Propio (Prodea)</option>
+                  <option value="MAQUILA">Maquila</option>
+                </select>
+
+                <select [(ngModel)]="filtroConservacion" class="input-soft">
+                  <option value="TODOS">Estado: Fresco y Congelado</option>
+                  <option value="FRESCO">Fresco</option>
+                  <option value="CONGELADO">Congelado</option>
+                </select>
+
+                <button
+                  type="button"
+                  class="btn-soft"
+                  (click)="cargarPautas(); $event.stopPropagation()"
+                >
+                  ↻ Actualizar
+                </button>
+              </div>
+
+              <div style="margin-top: 10px;">
+                <small style="color: #475569; display: block; margin-bottom: 6px;">
+                  Mostrando <strong>{{ pautasFiltradas.length }}</strong> pautas en vivo (Neon) ·
+                  <strong>{{ filtroCliente }}</strong> ·
+                  <strong>{{ filtroPropiedad }}</strong> ·
+                  <strong>{{ filtroConservacion }}</strong>
+                </small>
+
+                @if (cargandoPautas) {
+                  <p style="font-size: 13px; color: #64748b;">Cargando pautas desde Cloud Run...</p>
+                }
+
+                @if (errorPautas) {
+                  <p style="font-size: 13px; color: #dc2626;">{{ errorPautas }}</p>
+                }
+
+                @if (!cargandoPautas && pautasFiltradas.length > 0) {
+                  <div style="overflow-x: auto; max-height: 220px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #fff;">
+                      <thead>
+                        <tr style="background: #f1f5f9; text-align: left;">
+                          <th style="padding: 6px 8px;">Pauta / Turno</th>
+                          <th style="padding: 6px 8px;">Sección</th>
+                          <th style="padding: 6px 8px;">Producto</th>
+                          <th style="padding: 6px 8px; text-align: right;">Band. Plan</th>
+                          <th style="padding: 6px 8px; text-align: right;">Kg Plan</th>
+                          <th style="padding: 6px 8px;">Estado</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (p of pautasFiltradas; track p.id) {
+                          <tr style="border-top: 1px solid #e2e8f0;">
+                            <td style="padding: 6px 8px;"><strong>{{ p.tipo_pauta }}</strong> · {{ p.turno }}</td>
+                            <td style="padding: 6px 8px;">{{ p.seccion }}</td>
+                            <td style="padding: 6px 8px;">{{ p.producto }}</td>
+                            <td style="padding: 6px 8px; text-align: right;">{{ p.bandejas_plan }}</td>
+                            <td style="padding: 6px 8px; text-align: right;"><strong>{{ p.total_plan }}</strong></td>
+                            <td style="padding: 6px 8px;">{{ p.estado }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+
+                @if (!cargandoPautas && !errorPautas && pautasFiltradas.length === 0) {
+                  <p style="font-size: 13px; color: #64748b;">
+                    No hay pautas que coincidan con el filtro seleccionado.
+                  </p>
+                }
+              </div>
+            }
+
+            @case ('marinado') {
+              <app-poe-registros></app-poe-registros>
+            }
+
+            @case ('sin-marinado') {
+              <app-poe-registros></app-poe-registros>
+            }
+
+            @case ('stock-pt') {
+              <app-camaras></app-camaras>
+            }
+
+            @case ('informes') {
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                  <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px;">
+                      <small style="color: #64748b; display: block;">MP Procesada</small>
+                      <strong>{{ totalMpInformes | number:'1.1-1' }} kg</strong>
+                    </div>
+                    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px;">
+                      <small style="color: #64748b; display: block;">PT Obtenido</small>
+                      <strong style="color: #15803d;">{{ totalPtInformes | number:'1.1-1' }} kg</strong>
+                    </div>
+                    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px;">
+                      <small style="color: #64748b; display: block;">Rendimiento Global</small>
+                      <strong style="color: #0369a1;">{{ rendimientoGlobalInformes }}%</strong>
+                    </div>
+                    <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px;">
+                      <small style="color: #64748b; display: block;">Merma + Decomiso</small>
+                      <strong style="color: #b91c1c;">{{ totalMermaDecomisoInformes | number:'1.1-1' }} kg</strong>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-soft"
+                    (click)="cargarInformes(); $event.stopPropagation()"
+                  >
+                    ↻ Actualizar
+                  </button>
+                </div>
+
+                @if (cargandoInformes) {
+                  <p style="font-size: 13px; color: #64748b;">Cargando balance de masas desde Cloud Run...</p>
+                }
+
+                @if (errorInformes) {
+                  <p style="font-size: 13px; color: #dc2626;">{{ errorInformes }}</p>
+                }
+
+                @if (!cargandoInformes && ordenesProduccion.length > 0) {
+                  <div style="overflow-x: auto; max-height: 240px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px; background: #fff;">
+                      <thead>
+                        <tr style="background: #f1f5f9; text-align: left;">
+                          <th style="padding: 6px 8px;">OP / Fecha</th>
+                          <th style="padding: 6px 8px;">Pauta</th>
+                          <th style="padding: 6px 8px;">Producto</th>
+                          <th style="padding: 6px 8px; text-align: right;">MP (kg)</th>
+                          <th style="padding: 6px 8px; text-align: right;">PT (kg)</th>
+                          <th style="padding: 6px 8px; text-align: right;">Merma/Dec.</th>
+                          <th style="padding: 6px 8px; text-align: right;">Rend. %</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (op of ordenesProduccion; track op.id) {
+                          <tr style="border-top: 1px solid #e2e8f0;">
+                            <td style="padding: 6px 8px;">
+                              <strong>{{ op.codigo_op }}</strong><br>
+                              <small style="color: #64748b;">{{ op.fecha | slice:0:10 }}</small>
+                            </td>
+                            <td style="padding: 6px 8px;">{{ op.pauta }}</td>
+                            <td style="padding: 6px 8px;">{{ op.producto }}</td>
+                            <td style="padding: 6px 8px; text-align: right;">{{ op.kilos_mp }}</td>
+                            <td style="padding: 6px 8px; text-align: right;"><strong>{{ op.kilos_pt }}</strong></td>
+                            <td style="padding: 6px 8px; text-align: right; color: #b91c1c;">
+                              {{ (+op.kilos_merma) + (+op.kilos_decomiso) | number:'1.1-1' }}
+                            </td>
+                            <td style="padding: 6px 8px; text-align: right;">
+                              <strong style="color: #0369a1;">{{ op.rendimiento_pct }}%</strong>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+              </div>
+            }
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>
