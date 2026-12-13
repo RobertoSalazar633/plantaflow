@@ -34,7 +34,7 @@ import { FormsModule } from '@angular/forms';
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 16px;">
-          <input type="date" [(ngModel)]="cab101.fecha" style="padding: 8px; background: #fef08a; font-weight: bold; border: 1px solid #94a3b8;" />
+          <input type="date" (click)="$event.stopPropagation(); $any($event.target).showPicker?.()" [(ngModel)]="cab101.fecha" style="padding: 8px; background: #fef08a; font-weight: bold; border: 1px solid #94a3b8;" />
           <select [(ngModel)]="cab101.turno" style="padding: 8px; border: 1px solid #94a3b8;">
             <option value="DIA">TURNO: DÍA</option>
             <option value="NOCHE">TURNO: NOCHE</option>
@@ -55,7 +55,7 @@ import { FormsModule } from '@angular/forms';
         <!-- BLOQUE 1: ENTRADAS MP -->
         <div *ngIf="sub101 === 'entrada'" style="background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
           <input [(ngModel)]="f101.mp_entrada" placeholder="Materia Prima Entrada" style="padding: 10px;" />
-          <input type="date" [(ngModel)]="f101.fecha_folio" style="padding: 10px;" />
+          <input type="date" (click)="$event.stopPropagation(); $any($event.target).showPicker?.()" [(ngModel)]="f101.fecha_folio" style="padding: 10px;" />
           <input [(ngModel)]="f101.nro_folio" placeholder="N° Folio MP" style="padding: 10px;" />
           <input type="number" [(ngModel)]="f101.bulto" placeholder="Bulto" style="padding: 10px;" />
           <input type="number" [(ngModel)]="f101.kilos_entrada" placeholder="Kilos Entrada (kg)" style="padding: 10px;" />
@@ -159,7 +159,7 @@ import { FormsModule } from '@angular/forms';
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 16px;">
-          <input type="date" [(ngModel)]="cab102.fecha" style="padding: 8px; background: #fef08a; font-weight: bold; border: 1px solid #94a3b8;" />
+          <input type="date" (click)="$event.stopPropagation(); $any($event.target).showPicker?.()" [(ngModel)]="cab102.fecha" style="padding: 8px; background: #fef08a; font-weight: bold; border: 1px solid #94a3b8;" />
           <select [(ngModel)]="cab102.turno" style="padding: 8px; border: 1px solid #94a3b8;">
             <option value="DIA">TURNO: DÍA</option>
             <option value="NOCHE">TURNO: NOCHE</option>
@@ -180,7 +180,7 @@ import { FormsModule } from '@angular/forms';
         <!-- BLOQUE 1: ENTRADAS -->
         <div *ngIf="sub102 === 'entrada'" style="background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;">
           <input [(ngModel)]="f102.nro_folio" placeholder="N° Folio Entrada" style="padding: 10px;" />
-          <input type="date" [(ngModel)]="f102.fecha_folio" style="padding: 10px;" />
+          <input type="date" (click)="$event.stopPropagation(); $any($event.target).showPicker?.()" [(ngModel)]="f102.fecha_folio" style="padding: 10px;" />
           <input type="number" [(ngModel)]="f102.bulto" placeholder="Bulto" style="padding: 10px;" />
           <input [(ngModel)]="f102.detalle_entrada" placeholder="Detalle Producto Entrada" style="padding: 10px;" />
           <input type="number" [(ngModel)]="f102.peso_neto_entrada" placeholder="Peso Neto Entrada (kg)" style="padding: 10px;" />
