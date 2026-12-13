@@ -93,12 +93,12 @@ router.post('/', async (req, res) => {
         codigo_op, fecha, turno, pauta, producto,
         rentapacks_plan, rentapacks_real,
         kilos_mp, kilos_pt, kilos_pp, kilos_despunte, kilos_merma, kilos_decomiso,
-        motivo_decomiso, rendimiento_pct, responsable, estado
+        motivo_decomiso, responsable, estado
       ) VALUES (
         $1, $2, $3, $4, $5,
         $6, $7,
         $8, $9, $10, $11, $12, $13,
-        $14, $15, $16, $17
+        $14, $15, $16
       )
       RETURNING *
     `;
@@ -117,6 +117,7 @@ router.post('/', async (req, res) => {
       responsable,
       String(estado).toUpperCase()
     ];
+    values.splice(14, 1); // Omitir rendimiento_pct (columna generada en PostgreSQL)
 
     const result = await pool.query(sql, values);
     res.status(201).json({
