@@ -77,7 +77,8 @@ type VistaERP =
   | 'trazabilidad'
   | 'bodega'
   | 'recetas'
-  | 'calidad';
+  | 'calidad'
+  | 'inventario-online';
 
 type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
@@ -140,7 +141,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     .kpi.green { border-left-color: #16a34a; }
     .kpi.amber { border-left-color: #d97706; }
     .kpi.teal { border-left-color: #0d9488; }
-    .kpi-label { font-size: 12px; color: #64748b; font-weight: 600; }
+    .kpi-label { font-size: 12px; color: #64748b; font-weight: 600; display: flex; align-items: center; gap: 6px; }
     .kpi-val { font-size: 28px; font-weight: 800; margin: 6px 0 2px; color: #0f172a; }
     .kpi-sub { font-size: 12px; color: #64748b; }
     .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.07); margin-bottom: 20px; }
@@ -295,6 +296,21 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
                     <span>✅ Control de Calidad</span>
                   </div>
                 }
+              </div>
+            }
+          }
+
+          <!-- GRUPO: INVENTARIO GERENCIA -->
+          @if (puedeVer('inventario-online')) {
+            <div class="nav-accordion" [class.open]="grupoInventarioGerencia" (click)="grupoInventarioGerencia = !grupoInventarioGerencia">
+              <span>📈 Inventario Gerencia</span>
+              <span class="chevron">▸</span>
+            </div>
+            @if (grupoInventarioGerencia) {
+              <div class="nav-items">
+                <div class="nav-btn" [class.active]="vista() === 'inventario-online'" (click)="cambiarVista('inventario-online')">
+                  <span>🌐 Inventario on line</span>
+                </div>
               </div>
             }
           }
@@ -749,6 +765,60 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           @if (vista() === 'pauta-frescos') {
             <app-pauta-programada tipoPauta="FRESCOS" titulo="🌿 Pauta Frescos (Molidas)"></app-pauta-programada>
           }
+
+          <!-- 14. INVENTARIO GERENCIA ON LINE -->
+          @if (vista() === 'inventario-online') {
+            <section>
+              <div class="toolbar">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="btn btn-sm" [class.slate]="filtroPropiedadInv() !== 'TODOS'" (click)="filtroPropiedadInv.set('TODOS')">Todos</button>
+                  <button class="btn btn-sm" [class.slate]="filtroPropiedadInv() !== 'PROPIO'" (click)="filtroPropiedadInv.set('PROPIO')">Propio</button>
+                  <button class="btn btn-sm" [class.slate]="filtroPropiedadInv() !== 'MAQUILA'" (click)="filtroPropiedadInv.set('MAQUILA')">Maquila</button>
+                </div>
+                <span style="font-size: 12px; color: #64748b;">Vista ejecutiva en línea (Propio / Maquila)</span>
+              </div>
+
+              <div class="kpis">
+                <div class="kpi">
+                  <div class="kpi-label">🐄 MATERIAS PRIMAS (MP)</div>
+                  <div class="kpi-val">0 kg</div>
+                  <div class="kpi-sub">Disponible en cámaras de frío</div>
+                </div>
+                <div class="kpi amber">
+                  <div class="kpi-label">⚙️ PRODUCTOS EN PROCESO</div>
+                  <div class="kpi-val">0 kg</div>
+                  <div class="kpi-sub">En línea / temperado / marinado</div>
+                </div>
+                <div class="kpi teal">
+                  <div class="kpi-label">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 17H5V9h5l2 3v5z"/>
+                      <path d="M7 9V5h4l2 4"/>
+                      <path d="M15 4v13h6"/>
+                      <path d="M15 13h5"/>
+                      <circle cx="7" cy="18" r="2"/>
+                      <circle cx="13" cy="18" r="2"/>
+                    </svg>
+                    PRODUCTOS EN TRÁNSITO
+                  </div>
+                  <div class="kpi-val">0 kg</div>
+                  <div class="kpi-sub">En túnel / traslado interno</div>
+                </div>
+                <div class="kpi green">
+                  <div class="kpi-label">📦 PRODUCTOS TERMINADOS (PT)</div>
+                  <div class="kpi-val">0 kg</div>
+                  <div class="kpi-sub">Listos para despacho</div>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>📋 Detalle por Categoría ({{ filtroPropiedadInv() }})</h3>
+                <div class="empty">
+                  Módulo listo. En el siguiente paso conectamos esta vista directamente a las tablas de <strong>Neon</strong> para mostrar los kilos reales en línea.
+                </div>
+              </div>
+            </section>
+          }
         </main>
       </div>
     }
@@ -756,6 +826,8 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 })
 export class App implements OnInit {
   grupoControlDigital = true;
+  grupoInventarioGerencia = true;
+  filtroPropiedadInv = signal<'TODOS' | 'PROPIO' | 'MAQUILA'>('TODOS');
   vista = signal<VistaERP>('resumen');
   menuAbierto = signal<boolean>(false);
   busqueda = '';
@@ -845,12 +917,12 @@ export class App implements OnInit {
       'resumen', 'sheet-productos', 'sheet-produccion', 'sheet-despachos',
       'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'recetas', 'calidad', 'trazabilidad'
+      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online'
     ],
     supervisor: [
       'resumen', 'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'calidad', 'trazabilidad'
+      'calidad', 'trazabilidad', 'inventario-online'
     ],
     encargado: [
       'recepciones', 'recepcion-oc', 'produccion',
@@ -975,7 +1047,8 @@ export class App implements OnInit {
       trazabilidad: '🧬 Trazabilidad Multinivel (QR / Folio)',
       bodega: '📦 Materias Primas e Insumos en Bodega',
       recetas: '📑 Maestro de Fórmulas y Recetas',
-      calidad: '✅ Aseguramiento y Control de Calidad'
+      calidad: '✅ Aseguramiento y Control de Calidad',
+      'inventario-online': '📈 Inventario Gerencia — En Línea'
     };
     return titulos[this.vista()];
   }
