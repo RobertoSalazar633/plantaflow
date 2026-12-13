@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component , Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -263,7 +263,7 @@ import { FormsModule } from '@angular/forms';
 })
 export class PoeRegistrosComponent {
   private readonly API_URL = 'https://plantaflow-api-912494330006.southamerica-west1.run.app';
-  poe: '101' | '102' = '102';
+  @Input() poe: '101' | '102' = '102';
   sub101: 'entrada' | 'marinado' | 'salida' | 'saldo' = 'entrada';
   sub102: 'entrada' | 'salida' | 'saldo' = 'entrada';
 
