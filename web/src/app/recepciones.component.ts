@@ -102,7 +102,7 @@ import { RecepcionExcelService, RecepcionMP } from './recepcion-excel.service';
       <!-- Módulo Chat IA con Voz -->
       <div class="chat-box">
         <div class="chat-header">
-          <h3>🤖 Asistente IA de Recepciones</h3>
+          <h3>🤖 Beto · Asistente de Recepciones</h3>
           <div class="voz-controles">
             <button
               class="btn-sec"
@@ -124,13 +124,13 @@ import { RecepcionExcelService, RecepcionMP } from './recepcion-excel.service';
             [disabled]="consultandoIA()"
             title="Dictar pregunta por voz"
           >
-            {{ escuchando() ? '🔴 Escuchando...' : '🎤 Hablar' }}
+            {{ escuchando() ? '🔴 Escuchando...' : '🎙️ Presione para hablar con Beto' }}
           </button>
           <input
             type="text"
             [(ngModel)]="preguntaIA"
             (keyup.enter)="consultarIA()"
-            placeholder="Ej: ¿Cuántos kilos de cogote llegaron el 27 de noviembre?"
+            placeholder="Ej: Beto, cuantos kilos llegaron el sabado?"
           />
           <button class="btn-ia" (click)="consultarIA()" [disabled]="consultandoIA()">
             {{ consultandoIA() ? 'Calculando...' : 'Preguntar' }}
@@ -138,7 +138,7 @@ import { RecepcionExcelService, RecepcionMP } from './recepcion-excel.service';
         </div>
 
         @if (respuestaIA()) {
-          <div class="chat-respuesta">{{ respuestaIA() }}</div>
+          <div class="chat-respuesta">{{ respuestaLimpia() }}</div>
         }
       </div>
     </div>
@@ -180,6 +180,8 @@ import { RecepcionExcelService, RecepcionMP } from './recepcion-excel.service';
   `]
 })
 export class RecepcionesComponent implements OnInit {
+  respuestaLimpia(): string { return (this.respuestaIA() || '').replace(/\*\*/g, '').replace(/^\*\s/gm, '• '); }
+
   recepciones = signal<RecepcionMP[]>([]);
   fechaFiltro = signal<string>('');
   vista = signal<'hoja' | 'informe'>('hoja');
@@ -261,49 +263,30 @@ export class RecepcionesComponent implements OnInit {
  private mediaRecorder: MediaRecorder | null = null;
   private audioChunks: Blob[] = [];
 
+  private recVoz: any = null;
   async alternarMicrofono() {
-    // Si ya está grabando, detenemos para enviar el audio directo a Gemini
-    if (this.escuchando() && this.mediaRecorder && this.mediaRecorder.state === 'recording') {
-      this.mediaRecorder.stop();
-      return;
-    }
-
+    if (this.escuchando() && this.recVoz) { this.recVoz.stop(); this.escuchando.set(false); return; }
     this.detenerAudio();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      this.audioChunks = [];
-      this.mediaRecorder = new MediaRecorder(stream, { mimeType });
-
-      this.mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) this.audioChunks.push(e.data);
-      };
-
-      this.mediaRecorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(this.audioChunks, { type: mimeType });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = String(reader.result || '').split(',')[1] || '';
-          this.ngZone.run(() => {
-            this.escuchando.set(false);
-            this.enviarAudioIA(base64, mimeType);
-          });
-        };
-        reader.readAsDataURL(blob);
-      };
-
-      this.mediaRecorder.start();
-      this.ngZone.run(() => {
-        this.escuchando.set(true);
-        this.respuestaIA.set('🎙️ Grabando... habla tranquilo y vuelve a presionar el botón para enviar.');
-      });
-    } catch (err: any) {
-      this.ngZone.run(() => {
-        this.escuchando.set(false);
-        this.respuestaIA.set(`Error de micrófono: ${err?.message || 'permiso denegado'}`);
-      });
-    }
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { this.respuestaIA.set('Usa Chrome para dictado rapido.'); return; }
+    const r = new SR(); r.lang = 'es-CL'; r.interimResults = true; r.continuous = false; this.recVoz = r;
+    let fin = '';
+    r.onstart = () => this.ngZone.run(() => { this.escuchando.set(true); this.respuestaIA.set('Te escucho...'); });
+    r.onresult = (ev: any) => {
+      let t = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        t += ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) fin = t.trim();
+      }
+      this.ngZone.run(() => this.preguntaIA = t.trim());
+    };
+    r.onend = () => this.ngZone.run(() => {
+      this.escuchando.set(false);
+      const q = (fin || this.preguntaIA || '').trim();
+      if (q) { this.preguntaIA = q; this.consultarIA(); }
+    });
+    r.onerror = () => this.ngZone.run(() => this.escuchando.set(false));
+    r.start();
   }
 
   async enviarAudioIA(audioBase64: string, mimeType: string) {
@@ -356,7 +339,7 @@ export class RecepcionesComponent implements OnInit {
       voces.find((v) => v.lang.startsWith('es'));
     if (vozNatural) utterance.voice = vozNatural;
 
-    window.speechSynthesis.speak(utterance);
+    utterance.onstart=()=>this.ngZone.run(()=>this.hablando.set(true));utterance.onend=()=>this.ngZone.run(()=>this.hablando.set(false));window.speechSynthesis.speak(utterance);
   }
 alternarVoz() {
   this.vozActiva.set(!this.vozActiva());

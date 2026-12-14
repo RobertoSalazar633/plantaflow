@@ -1,3 +1,4 @@
+import { Camara3dVisorComponent } from './camara-3d-visor.component';
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -22,7 +23,7 @@ interface DetalleCamara {
 @Component({
   selector: 'app-camaras',
   standalone: true,
-  imports: [CommonModule],
+  imports: [Camara3dVisorComponent, CommonModule],
   template: `
     <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 18px; box-shadow: 0 4px 12px rgba(15,23,42,0.05);">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
@@ -90,7 +91,8 @@ interface DetalleCamara {
             </button>
           </div>
 
-          @if (detalle.lotes.length > 0) {
+          <app-camara-3d-visor [detalle]="detalle" />
+            @if (detalle.lotes.length > 0) {
             <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px;">
               <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff;">
                 <thead>

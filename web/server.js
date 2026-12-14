@@ -2016,7 +2016,7 @@ app.post('/api/pautas-programadas/leer-archivo', async (req, res) => {
 }`;
 
     const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2115,7 +2115,7 @@ Reglas clave:
 - Usa punto decimal en los números (ej: 837.45).`;
 
     const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2156,6 +2156,127 @@ Reglas clave:
     res.status(500).json({ ok: false, error: err.message });
   }
 });
+// ============================================================
+// INVENTARIO GERENCIA ON LINE (MP, EN PROCESO, EN TRÁNSITO, PT)
+// ============================================================
+app.get('/api/inventario/gerencia-online', async (req, res) => {
+  if (!pool) return res.status(500).json({ ok: false, error: 'DATABASE_URL no configurada' });
+  try {
+    const { rows } = await pool.query(`
+      SELECT
+        nro_folio,
+        nro_palet,
+        camara,
+        fecha_recepcion,
+        nombre_producto,
+        proveedor,
+        COALESCE(peso_actual, peso_neto, 0)::numeric AS kg,
+        COALESCE(UPPER(estado), 'EN_CAMARA') AS estado,
+        COALESCE(UPPER(tipo_propiedad), 'PROPIO') AS tipo_propiedad,
+        COALESCE(cliente_propietario, 'PRODEA') AS cliente_propietario
+      FROM recepciones_mp
+      WHERE COALESCE(peso_actual, peso_neto, 0) > 0
+      ORDER BY fecha_recepcion DESC NULLS LAST, id DESC
+      LIMIT 300
+    `);
+    res.json({ ok: true, items: rows });
+  } catch (err) {
+    console.error('Error en /api/inventario/gerencia-online:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+
+// === OCR DESPACHOS: NOTA DE VENTA Y ETIQUETAS (PRODEA / AGROSUPER) ===
+app.post('/api/despachos/ocr-nv', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ ok: false, error: 'Falta GEMINI_API_KEY en el servidor.' });
+    const { imageBase64, mimeType = 'image/jpeg' } = req.body;
+    if (!imageBase64) return res.status(400).json({ ok: false, error: 'Falta imagen.' });
+
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({ apiKey });
+
+    const prompt = `Analiza esta foto de una Nota de Venta (NV) de Prodea S.A. y devuelve SOLO un JSON válido (sin markdown ni texto extra) con esta estructura exacta:
+{
+  "nro_nv": "string o null",
+  "cliente": "string o null",
+  "sucursal": "string o null",
+  "oc_cliente": "string o null",
+  "chofer": "string o null",
+  "patente_camion": "string o null",
+  "nro_factura": "string o null",
+  "tipo_sugerido": "CONG_PRODEA | FRESCO_PRODEA | FRESCO_MAQUILA | CONG_MAQUILA",
+  "productos": [
+    { "codigo": "string", "descripcion": "string", "unidad": "KG o UN", "cantidad": 0, "peso": 0 }
+  ]
+}
+Reglas:
+- Si el cliente es Agrosuper, Ariztía o Carnes Ñuble, usa FRESCO_MAQUILA (si dice fresco) o CONG_MAQUILA (si es congelado).
+- Si el cliente es Rendic/SMU o Tottus y unidad es UN, usa FRESCO_PRODEA.
+- En otros casos usa CONG_PRODEA.
+- Extrae los números limpios (sin puntos de miles, decimal con punto).`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: [
+        { inlineData: { data: imageBase64, mimeType } },
+        prompt
+      ]
+    });
+
+    const raw = (response.text || '').replace(/```json|```/g, '').trim();
+    const data = JSON.parse(raw);
+    res.json({ ok: true, data });
+  } catch (err) {
+    console.error('Error /api/despachos/ocr-nv:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/despachos/ocr-etiqueta', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ ok: false, error: 'Falta GEMINI_API_KEY en el servidor.' });
+    const { imageBase64, mimeType = 'image/jpeg' } = req.body;
+    if (!imageBase64) return res.status(400).json({ ok: false, error: 'Falta imagen.' });
+
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({ apiKey });
+
+    const prompt = `Analiza esta etiqueta de producto cárnico (puede ser etiqueta roja de Prodea o etiqueta blanca de palletizado Agrosuper/Maquila) y devuelve SOLO un JSON válido (sin markdown ni texto extra):
+{
+  "origen": "PRODEA | AGROSUPER | OTRO",
+  "folio_prodea": "string o null (ej. 1196195)",
+  "lote": "string o null (ej. 261214)",
+  "codigo_pallet_cliente": "string o null (ej. 282010015439)",
+  "cajas": 0,
+  "kilos_netos": 0,
+  "fecha_elaboracion": "YYYY-MM-DD o null",
+  "producto": "string o null"
+}
+Reglas:
+- En etiqueta blanca Agrosuper: el número gigante arriba (ej. 282010015439) es codigo_pallet_cliente, "Emb." son las cajas, "Neto" son los kilos_netos, y la fecha DD/MM/YYYY conviértela a YYYY-MM-DD.
+- En etiqueta roja Prodea: lee "Folio", "Lote", "Peso Neto" (en kilos_netos) y "Elab" (en YYYY-MM-DD); si es 1 caja pon cajas: 1.`;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash',
+      contents: [
+        { inlineData: { data: imageBase64, mimeType } },
+        prompt
+      ]
+    });
+
+    const raw = (response.text || '').replace(/```json|```/g, '').trim();
+    const data = JSON.parse(raw);
+    res.json({ ok: true, data });
+  } catch (err) {
+    console.error('Error /api/despachos/ocr-etiqueta:', err);
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 const rutaAngular18 = path.join(__dirname, 'dist', 'mi-inventario', 'browser');
 const rutaAngularClasica = path.join(__dirname, 'dist', 'mi-inventario');
 const carpetaEstatica = fs.existsSync(rutaAngular18) ? rutaAngular18 : rutaAngularClasica;

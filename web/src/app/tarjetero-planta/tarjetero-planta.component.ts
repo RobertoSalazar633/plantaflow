@@ -188,12 +188,13 @@ export class TarjeteroPlantaComponent implements OnInit {
   }
 
   getEstiloTarjeta(index: number): Record<string, string | number> {
-    const offsetX = index * 24;
-    const offsetY = index * -38;
-    const scale = 1 - index * 0.015;
+    const offsetX = 0;
+    const offsetY = index * -52;
+    const scale = 1 - index * 0.035;
 
     return {
       'z-index': this.tarjetas.length - index,
+      'transform-origin': 'top center',
       'transform': `translate(${offsetX}px, ${offsetY}px) scale(${scale})`
     };
   }

@@ -9,6 +9,7 @@ import { AuthService, RolUsuario } from './auth.service';
 import { PautaCongeladoComponent } from './pauta-congelado.component';
 import { TrazabilidadComponent } from './trazabilidad.component';
 import { CamarasComponent } from './camaras.component';
+import { DespachosComponent } from './despachos.component';
 import { OrdenesProduccionComponent } from './ordenes-produccion.component';
 import { PautaProgramadaComponent } from './pauta-programada.component';
 import { PlantaPanelComponent } from './planta-panel.component';
@@ -79,7 +80,8 @@ type VistaERP =
   | 'recetas'
   | 'calidad'
   | 'inventario-online'
-  | 'camaras-3d';
+  | 'camaras-3d'
+  | 'despachos';
 
 type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
@@ -94,6 +96,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     PautaCongeladoComponent,
     TrazabilidadComponent,
     CamarasComponent,
+    DespachosComponent,
     OrdenesProduccionComponent,
     PautaProgramadaComponent,
     PlantaPanelComponent,
@@ -317,6 +320,20 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- GRUPO: PLANTA 3D -->
+          <!-- GRUPO: VENTAS -->
+          @if (puedeVer('despachos')) {
+            <div class="nav-accordion" [class.open]="grupoVentas" (click)="grupoVentas = !grupoVentas">
+              <span>🛒 Ventas</span>
+              <span class="chevron">▸</span>
+            </div>
+            @if (grupoVentas) {
+              <div class="nav-items">
+                <div class="nav-btn" [class.active]="vista() === 'despachos'" (click)="cambiarVista('despachos')">
+                  <span>🚚 Despachos / NV</span>
+                </div>
+              </div>
+            }
+          }
           @if (puedeVer('camaras-3d')) {
             <div class="nav-accordion" [class.open]="grupoPlanta3d" (click)="grupoPlanta3d = !grupoPlanta3d">
               <span>🧊 Planta 3D</span>
@@ -417,6 +434,65 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
           <!-- 1. RESUMEN OPERATIVO -->
           <section *ngIf="vista() === 'resumen'">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 4px 12px rgba(15,23,42,0.04);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <div>
+                <h3 style="margin:0;color:#0f172a;font-size:1.05rem;">Guia Rapida de PlantaFlow — Aprende a usar la app</h3>
+                <div style="color:#64748b;font-size:0.82rem;">Sigue el flujo real de la planta. Despliega "Ver pasos" o abre directo cada modulo.</div>
+              </div>
+              <span style="background:#eff6ff;color:#1d4ed8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;">v1.0 Piloto</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+                <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">1. Recepcion MP</div>
+                <details style="font-size:12px;color:#475569;margin-bottom:10px;">
+                  <summary style="cursor:pointer;font-weight:600;color:#0f172a;">Ver pasos (3)</summary>
+                  <ol style="padding-left:16px;margin:6px 0 0;">
+                    <li>Sube foto de la OC o escanea QR.</li>
+                    <li>Registra kilos y pallets recibidos.</li>
+                    <li>En Recepciones del Dia puedes preguntar por voz.</li>
+                  </ol>
+                </details>
+                <button type="button" (click)="cambiarVista('recepcion-oc')" style="padding:6px 10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Ir a Recepcion -&gt;</button>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+                <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">2. Produccion y Pautas</div>
+                <details style="font-size:12px;color:#475569;margin-bottom:10px;">
+                  <summary style="cursor:pointer;font-weight:600;color:#0f172a;">Ver pasos (3)</summary>
+                  <ol style="padding-left:16px;margin:6px 0 0;">
+                    <li>Elige la pauta del dia (Congelado, SMU, Tottus o Frescos).</li>
+                    <li>Ingresa lo producido por producto.</li>
+                    <li>Presiona Enviar Cierre de Turno al finalizar.</li>
+                  </ol>
+                </details>
+                <button type="button" (click)="cambiarVista('pauta-congelado')" style="padding:6px 10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Ir a Pautas -&gt;</button>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+                <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">3. Camaras 3D</div>
+                <details style="font-size:12px;color:#475569;margin-bottom:10px;">
+                  <summary style="cursor:pointer;font-weight:600;color:#0f172a;">Ver pasos (3)</summary>
+                  <ol style="padding-left:16px;margin:6px 0 0;">
+                    <li>Selecciona una camara o tunel en el panel superior.</li>
+                    <li>Rota y haz zoom para ver racks ocupados.</li>
+                    <li>Haz clic en un pallet para ver folio, lote y kilos.</li>
+                  </ol>
+                </details>
+                <button type="button" (click)="cambiarVista('camaras-3d')" style="padding:6px 10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Abrir Camaras 3D -&gt;</button>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px;">
+                <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">4. Ventas y Despachos</div>
+                <details style="font-size:12px;color:#475569;margin-bottom:10px;">
+                  <summary style="cursor:pointer;font-weight:600;color:#0f172a;">Ver pasos (3)</summary>
+                  <ol style="padding-left:16px;margin:6px 0 0;">
+                    <li>Elige el tipo de despacho o saca foto a la Nota de Venta.</li>
+                    <li>Pickea las etiquetas Prodea/Agrosuper con camara.</li>
+                    <li>Confirma para descontar stock y liberar Camaras 3D.</li>
+                  </ol>
+                </details>
+                <button type="button" (click)="cambiarVista('despachos')" style="padding:6px 10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">Ir a Despachos -&gt;</button>
+              </div>
+            </div>
+          </div>
             <div class="kpis">
               <div class="kpi" (click)="cambiarVista('sheet-productos')">
                 <div class="kpi-label">PRODUCTOS EN PLANILLA</div>
@@ -837,6 +913,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- 15. CÁMARAS 3D (GEMELO DIGITAL) -->
+          @if (vista() === 'despachos') {
+            <app-despachos></app-despachos>
+          }
           @if (vista() === 'camaras-3d') {
             <app-camaras></app-camaras>
           }
@@ -848,6 +927,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 export class App implements OnInit {
   grupoControlDigital = true;
   grupoInventarioGerencia = true;
+  grupoVentas = true;
   grupoPlanta3d = true;
   filtroPropiedadInv = signal<'TODOS' | 'PROPIO' | 'MAQUILA'>('TODOS');
   vista = signal<VistaERP>('resumen');
@@ -939,17 +1019,17 @@ export class App implements OnInit {
       'resumen', 'sheet-productos', 'sheet-produccion', 'sheet-despachos',
       'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d'
+      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos'
     ],
     supervisor: [
       'resumen', 'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d'
+      'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos'
     ],
     encargado: [
       'recepciones', 'recepcion-oc', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'camaras-3d'
+      'bodega', 'camaras-3d', 'despachos'
     ],
     lider: [
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
@@ -1071,6 +1151,7 @@ export class App implements OnInit {
       recetas: '📑 Maestro de Fórmulas y Recetas',
       calidad: '✅ Aseguramiento y Control de Calidad',
       'inventario-online': '📈 Inventario Gerencia — En Línea',
+      'despachos': '🚚 Despachos y Picking — Notas de Venta',
       'camaras-3d': '🧊 Cámaras 3D — Gemelo Digital de Planta'
     };
     return titulos[this.vista()];
