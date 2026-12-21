@@ -19,7 +19,7 @@ interface MensajeChat {
     <div class="rag-container">
       <div class="rag-header">
         <div>
-          <h2>Asistente Técnico IA · PlantaFlow</h2>
+          <h2>Beto IA · Asistente Técnico PlantaFlow</h2>
           <p class="subtitle">Motor RAG con Gemini 4 Neon · Respuestas basadas en manuales y recetas oficiales</p>
         </div>
         <div class="tabs">
@@ -49,7 +49,7 @@ interface MensajeChat {
             @for (m of mensajes(); track $index) {
               <div class="msg" [class.user]="m.rol === 'usuario'" [class.bot]="m.rol === 'asistente'">
                 <div class="msg-meta">
-                  <strong>{{ m.rol === 'usuario' ? 'Tú' : 'PlantaFlow IA' }}</strong>
+                  <strong>{{ m.rol === 'usuario' ? 'Tú' : 'Beto IA' }}</strong>
                   @if (m.modelo) { <span class="badge-model">{{ m.modelo }}</span> }
                   <span class="time">{{ m.hora }}</span>
                 </div>
