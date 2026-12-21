@@ -10,6 +10,7 @@ import { PautaCongeladoComponent } from './pauta-congelado.component';
 import { TrazabilidadComponent } from './trazabilidad.component';
 import { CamarasComponent } from './camaras.component';
 import { DespachosComponent } from './despachos.component';
+import { AsistenteRagComponent } from './asistente-rag.component';
 import { OrdenesProduccionComponent } from './ordenes-produccion.component';
 import { PautaProgramadaComponent } from './pauta-programada.component';
 import { PlantaPanelComponent } from './planta-panel.component';
@@ -81,7 +82,8 @@ type VistaERP =
   | 'calidad'
   | 'inventario-online'
   | 'camaras-3d'
-  | 'despachos';
+  | 'despachos'
+  | 'asistente-ia';
 
 type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
@@ -97,6 +99,7 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
     TrazabilidadComponent,
     CamarasComponent,
     DespachosComponent,
+    AsistenteRagComponent,
     OrdenesProduccionComponent,
     PautaProgramadaComponent,
     PlantaPanelComponent,
@@ -321,6 +324,9 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
 
           <!-- GRUPO: PLANTA 3D -->
           <!-- GRUPO: VENTAS -->
+          <div class="nav-btn" [class.active]="vista() === 'asistente-ia'" (click)="cambiarVista('asistente-ia')">
+            <span>🤖 Asistente IA</span>
+          </div>
           @if (puedeVer('despachos')) {
             <div class="nav-accordion" [class.open]="grupoVentas" (click)="grupoVentas = !grupoVentas">
               <span>🛒 Ventas</span>
@@ -913,7 +919,10 @@ type GrupoMenu = 'recepcion' | 'produccion' | 'calidad' | 'bodega' | 'sheets';
           }
 
           <!-- 15. CÁMARAS 3D (GEMELO DIGITAL) -->
-          @if (vista() === 'despachos') {
+          @if (vista() === 'asistente-ia') {
+          <app-asistente-rag></app-asistente-rag>
+        }
+        @if (vista() === 'despachos') {
             <app-despachos></app-despachos>
           }
           @if (vista() === 'camaras-3d') {
@@ -1019,17 +1028,17 @@ export class App implements OnInit {
       'resumen', 'sheet-productos', 'sheet-produccion', 'sheet-despachos',
       'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos'
+      'bodega', 'recetas', 'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos', 'asistente-ia'
     ],
     supervisor: [
       'resumen', 'recepciones', 'recepcion-oc', 'pedidos', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos'
+      'calidad', 'trazabilidad', 'inventario-online', 'camaras-3d', 'despachos', 'asistente-ia'
     ],
     encargado: [
       'recepciones', 'recepcion-oc', 'produccion',
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
-      'bodega', 'camaras-3d', 'despachos'
+      'bodega', 'camaras-3d', 'despachos', 'asistente-ia'
     ],
     lider: [
       'pauta-smu', 'pauta-congelado', 'pauta-smu-vacuno', 'pauta-tottus', 'pauta-frescos',
@@ -1152,6 +1161,7 @@ export class App implements OnInit {
       calidad: '✅ Aseguramiento y Control de Calidad',
       'inventario-online': '📈 Inventario Gerencia — En Línea',
       'despachos': '🚚 Despachos y Picking — Notas de Venta',
+      'asistente-ia': '🤖 Asistente Técnico IA (Gemini 4 Neon)',
       'camaras-3d': '🧊 Cámaras 3D — Gemelo Digital de Planta'
     };
     return titulos[this.vista()];
