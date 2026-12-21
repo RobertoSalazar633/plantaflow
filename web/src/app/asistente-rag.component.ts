@@ -53,7 +53,7 @@ interface MensajeChat {
                   @if (m.modelo) { <span class="badge-model">{{ m.modelo }}</span> }
                   <span class="time">{{ m.hora }}</span>
                 </div>
-                <div class="msg-body">{{ m.texto }}</div>
+                <div class="msg-body" [innerHTML]="formatearTexto(m.texto)"></div>
 
                 @if (m.fuentes && m.fuentes.length > 0) {
                   <div class="sources">
@@ -281,5 +281,16 @@ export class AsistenteRagComponent {
           this.cargando.set(false);
         },
       });
+  }
+
+  formatearTexto(texto: string): string {
+    if (!texto) return '';
+    return texto
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/^\* /gm, '• ')
+      .replace(/\n/g, '<br>');
   }
 }
